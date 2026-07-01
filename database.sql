@@ -222,3 +222,4 @@ INSERT INTO pengguna (nama, surel, sandi, peran, avatar, nomor_id, bio) VALUES
 ('Andi Pratama', 'andi@edumandala.id', '$2y$12$sijYPL0PkmvQGmYWx8vLFeKNRqVudVnRnPEluQQtg0TrEEHoalDIW', 'mahasiswa', 'AP', '2021001', NULL),
 ('Dewi Lestari', 'dewi@edumandala.id', '$2y$12$BJIszsiFyAZ33igpeJ9ijOI.uUDxsmGEai6rI4crcHR1vmBUVKXtm', 'mahasiswa', 'DL', '2021002', NULL),
 ('Rizky Fadilah', 'rizky@edumandala.id', '$2y$12$2HrcspNaWMuK0s9GHs3Un.6K7hO7KjNXnx6yE.ZORrvrZZliMddC6', 'mahasiswa', 'RF', '2021003', NULL);
+
