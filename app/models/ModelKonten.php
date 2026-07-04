@@ -1,7 +1,6 @@
 <?php
 // app/models/ModelKonten.php
-// Berisi: ModelMateri, ModelTugas, ModelKuis,
-//         ModelForum, ModelPengumuman, ModelKalender, ModelPemberitahuan
+// ModelMateri, ModelTugas, ModelKuis, ModelForum, ModelPengumuman, ModelKalender, ModelPemberitahuan
 
 require_once __DIR__ . '/../../core/BasisData.php';
 
@@ -10,31 +9,31 @@ class ModelMateri
     public static function ambilBerdasarkanMataKuliah(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT m.*,p.nama AS nama_pengunggah FROM materi m
-             JOIN pengguna p ON m.diunggah_oleh=p.id
-             WHERE m.id_mata_kuliah=? ORDER BY m.urutan,m.dibuat_pada', [$idMataKuliah]
+            'SELECT m.*,u.name AS nama_pengunggah FROM materials m
+             JOIN users u ON m.uploaded_by=u.id
+             WHERE m.course_id=? ORDER BY m.order_num,m.created_at', [$idMataKuliah]
         );
     }
 
     public static function ambilBerdasarkanId(int $id): ?array
     {
-        return BasisData::ambilSatu('SELECT * FROM materi WHERE id=?', [$id]);
+        return BasisData::ambilSatu('SELECT * FROM materials WHERE id=?', [$id]);
     }
 
     public static function buat(array $data): int
     {
         return BasisData::jalankan(
-            'INSERT INTO materi (id_mata_kuliah,judul,deskripsi,jenis_berkas,nama_berkas,ukuran_berkas,diunggah_oleh) VALUES (?,?,?,?,?,?,?)',
-            [$data['id_mata_kuliah'], trim($data['judul']), trim($data['deskripsi']??''),
-             $data['jenis_berkas'], $data['nama_berkas'], $data['ukuran_berkas'], $data['diunggah_oleh']]
+            'INSERT INTO materials (course_id,title,description,type,filename,file_size,uploaded_by) VALUES (?,?,?,?,?,?,?)',
+            [$data['course_id'], trim($data['title']), trim($data['description']??''),
+             $data['type'], $data['filename'], $data['file_size'], $data['uploaded_by']]
         );
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM materi WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM materials WHERE id=?', [$id]); }
 
     public static function hitung(): int
     {
-        $b = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM materi');
+        $b = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM materials');
         return (int)($b['jml'] ?? 0);
     }
 }
@@ -44,51 +43,51 @@ class ModelTugas
     public static function ambilBerdasarkanMataKuliah(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT t.*,
-             (SELECT COUNT(*) FROM pengumpulan WHERE id_tugas=t.id) AS jumlah_dikumpulkan,
-             (SELECT COUNT(*) FROM pengumpulan WHERE id_tugas=t.id AND nilai IS NOT NULL) AS jumlah_dinilai
-             FROM tugas t WHERE t.id_mata_kuliah=? ORDER BY t.batas_waktu', [$idMataKuliah]
+            'SELECT a.*,
+             (SELECT COUNT(*) FROM submissions WHERE assignment_id=a.id) AS jumlah_dikumpulkan,
+             (SELECT COUNT(*) FROM submissions WHERE assignment_id=a.id AND score IS NOT NULL) AS jumlah_dinilai
+             FROM assignments a WHERE a.course_id=? ORDER BY a.deadline', [$idMataKuliah]
         );
     }
 
     public static function ambilBerdasarkanId(int $id): ?array
     {
-        return BasisData::ambilSatu('SELECT * FROM tugas WHERE id=?', [$id]);
+        return BasisData::ambilSatu('SELECT * FROM assignments WHERE id=?', [$id]);
     }
 
     public static function ambilSemuaPengumpulan(int $idTugas): array
     {
         return BasisData::ambilSemua(
-            'SELECT pg.*,p.nama,p.nomor_id FROM pengumpulan pg JOIN pengguna p ON pg.id_pengguna=p.id
-             WHERE pg.id_tugas=? ORDER BY pg.dikumpulkan_pada', [$idTugas]
+            'SELECT s.*,u.name,u.identifier FROM submissions s JOIN users u ON s.user_id=u.id
+             WHERE s.assignment_id=? ORDER BY s.submitted_at', [$idTugas]
         );
     }
 
     public static function ambilPengumpulanPengguna(int $idTugas, int $idPengguna): ?array
     {
         return BasisData::ambilSatu(
-            'SELECT * FROM pengumpulan WHERE id_tugas=? AND id_pengguna=?', [$idTugas, $idPengguna]
+            'SELECT * FROM submissions WHERE assignment_id=? AND user_id=?', [$idTugas, $idPengguna]
         );
     }
 
     public static function ambilPengumpulanBerdasarkanId(int $id): ?array
     {
-        return BasisData::ambilSatu('SELECT * FROM pengumpulan WHERE id=?', [$id]);
+        return BasisData::ambilSatu('SELECT * FROM submissions WHERE id=?', [$id]);
     }
 
     public static function simpanPengumpulan(array $data): void
     {
         BasisData::jalankan(
-            'INSERT INTO pengumpulan (id_tugas,id_pengguna,nama_berkas,catatan) VALUES (?,?,?,?)
-             ON DUPLICATE KEY UPDATE nama_berkas=VALUES(nama_berkas),catatan=VALUES(catatan),dikumpulkan_pada=NOW()',
-            [$data['id_tugas'], $data['id_pengguna'], $data['nama_berkas'], $data['catatan']??null]
+            'INSERT INTO submissions (assignment_id,user_id,filename,notes) VALUES (?,?,?,?)
+             ON DUPLICATE KEY UPDATE filename=VALUES(filename),notes=VALUES(notes),submitted_at=NOW()',
+            [$data['assignment_id'], $data['user_id'], $data['filename'], $data['notes']??null]
         );
     }
 
     public static function beriNilai(int $idPengumpulan, int $nilai, string $umpanBalik): void
     {
         BasisData::jalankan(
-            'UPDATE pengumpulan SET nilai=?,umpan_balik=?,dinilai_pada=NOW() WHERE id=?',
+            'UPDATE submissions SET score=?,feedback=?,graded_at=NOW() WHERE id=?',
             [$nilai, $umpanBalik, $idPengumpulan]
         );
     }
@@ -96,13 +95,13 @@ class ModelTugas
     public static function buat(array $data): int
     {
         return BasisData::jalankan(
-            'INSERT INTO tugas (id_mata_kuliah,judul,deskripsi,batas_waktu,nilai_maksimal,dibuat_oleh) VALUES (?,?,?,?,?,?)',
-            [$data['id_mata_kuliah'], trim($data['judul']), trim($data['deskripsi']),
-             $data['batas_waktu'], (int)($data['nilai_maksimal']??100), $data['dibuat_oleh']]
+            'INSERT INTO assignments (course_id,title,description,deadline,max_score,created_by) VALUES (?,?,?,?,?,?)',
+            [$data['course_id'], trim($data['title']), trim($data['description']),
+             $data['deadline'], (int)($data['max_score']??100), $data['created_by']]
         );
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM tugas WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM assignments WHERE id=?', [$id]); }
 }
 
 class ModelKuis
@@ -110,27 +109,27 @@ class ModelKuis
     public static function ambilBerdasarkanMataKuliah(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT k.*,
-             (SELECT COUNT(*) FROM soal_kuis WHERE id_kuis=k.id) AS jumlah_soal,
-             (SELECT COUNT(DISTINCT id_pengguna) FROM percobaan_kuis WHERE id_kuis=k.id AND diselesaikan_pada IS NOT NULL) AS jumlah_peserta
-             FROM kuis k WHERE k.id_mata_kuliah=? ORDER BY k.dibuat_pada', [$idMataKuliah]
+            'SELECT q.*,
+             (SELECT COUNT(*) FROM quiz_questions WHERE quiz_id=q.id) AS jumlah_soal,
+             (SELECT COUNT(DISTINCT user_id) FROM quiz_attempts WHERE quiz_id=q.id AND finished_at IS NOT NULL) AS jumlah_peserta
+             FROM quizzes q WHERE q.course_id=? ORDER BY q.created_at', [$idMataKuliah]
         );
     }
 
     public static function ambilBerdasarkanId(int $id): ?array
     {
-        return BasisData::ambilSatu('SELECT * FROM kuis WHERE id=?', [$id]);
+        return BasisData::ambilSatu('SELECT * FROM quizzes WHERE id=?', [$id]);
     }
 
     public static function ambilSoal(int $idKuis): array
     {
-        return BasisData::ambilSemua('SELECT * FROM soal_kuis WHERE id_kuis=? ORDER BY urutan', [$idKuis]);
+        return BasisData::ambilSemua('SELECT * FROM quiz_questions WHERE quiz_id=? ORDER BY order_num', [$idKuis]);
     }
 
     public static function ambilPercobaanPengguna(int $idKuis, int $idPengguna): array
     {
         return BasisData::ambilSemua(
-            'SELECT * FROM percobaan_kuis WHERE id_kuis=? AND id_pengguna=? ORDER BY dimulai_pada',
+            'SELECT * FROM quiz_attempts WHERE quiz_id=? AND user_id=? ORDER BY started_at',
             [$idKuis, $idPengguna]
         );
     }
@@ -138,22 +137,22 @@ class ModelKuis
     public static function ambilSemuaPercobaan(int $idKuis): array
     {
         return BasisData::ambilSemua(
-            'SELECT pk.*,p.nama,p.nomor_id FROM percobaan_kuis pk JOIN pengguna p ON pk.id_pengguna=p.id
-             WHERE pk.id_kuis=? AND pk.diselesaikan_pada IS NOT NULL ORDER BY pk.nilai DESC', [$idKuis]
+            'SELECT qa.*,u.name,u.identifier FROM quiz_attempts qa JOIN users u ON qa.user_id=u.id
+             WHERE qa.quiz_id=? AND qa.finished_at IS NOT NULL ORDER BY qa.score DESC', [$idKuis]
         );
     }
 
     public static function mulaiPercobaan(int $idKuis, int $idPengguna): int
     {
         return BasisData::jalankan(
-            'INSERT INTO percobaan_kuis (id_kuis,id_pengguna) VALUES (?,?)', [$idKuis, $idPengguna]
+            'INSERT INTO quiz_attempts (quiz_id,user_id) VALUES (?,?)', [$idKuis, $idPengguna]
         );
     }
 
     public static function selesaikanPercobaan(int $id, float $nilai, int $jmlBenar, int $totalSoal, int $durasiDetik): void
     {
         BasisData::jalankan(
-            'UPDATE percobaan_kuis SET nilai=?,jumlah_benar=?,total_soal=?,durasi_detik=?,diselesaikan_pada=NOW() WHERE id=?',
+            'UPDATE quiz_attempts SET score=?,total_correct=?,total_questions=?,time_taken=?,finished_at=NOW() WHERE id=?',
             [$nilai, $jmlBenar, $totalSoal, $durasiDetik, $id]
         );
     }
@@ -161,7 +160,7 @@ class ModelKuis
     public static function simpanJawaban(int $idPercobaan, int $idSoal, string $jawaban, bool $benar): void
     {
         BasisData::jalankan(
-            'INSERT INTO jawaban_percobaan (id_percobaan,id_soal,jawaban_dipilih,benar) VALUES (?,?,?,?)',
+            'INSERT INTO quiz_attempt_answers (attempt_id,question_id,given_ans,is_correct) VALUES (?,?,?,?)',
             [$idPercobaan, $idSoal, $jawaban, (int)$benar]
         );
     }
@@ -169,28 +168,28 @@ class ModelKuis
     public static function buat(array $data): int
     {
         return BasisData::jalankan(
-            'INSERT INTO kuis (id_mata_kuliah,judul,deskripsi,durasi_menit,batas_waktu,maks_percobaan,nilai_kelulusan,dibuat_oleh) VALUES (?,?,?,?,?,?,?,?)',
-            [$data['id_mata_kuliah'], trim($data['judul']), trim($data['deskripsi']??''),
-             (int)($data['durasi_menit']??30), $data['batas_waktu']?:null,
-             (int)($data['maks_percobaan']??1), (int)($data['nilai_kelulusan']??60), $data['dibuat_oleh']]
+            'INSERT INTO quizzes (course_id,title,description,duration,deadline,max_attempts,pass_score,created_by) VALUES (?,?,?,?,?,?,?,?)',
+            [$data['course_id'], trim($data['title']), trim($data['description']??''),
+             (int)($data['duration']??30), $data['deadline']?:null,
+             (int)($data['max_attempts']??1), (int)($data['pass_score']??60), $data['created_by']]
         );
     }
 
     public static function tambahSoal(array $data): void
     {
         BasisData::jalankan(
-            'INSERT INTO soal_kuis (id_kuis,pertanyaan,pilihan_a,pilihan_b,pilihan_c,pilihan_d,kunci_jawaban,urutan) VALUES (?,?,?,?,?,?,?,?)',
-            [$data['id_kuis'], trim($data['pertanyaan']), trim($data['pilihan_a']),
-             trim($data['pilihan_b']), trim($data['pilihan_c']), trim($data['pilihan_d']),
-             $data['kunci_jawaban'], $data['urutan']??0]
+            'INSERT INTO quiz_questions (quiz_id,question,opt_a,opt_b,opt_c,opt_d,correct_ans,order_num) VALUES (?,?,?,?,?,?,?,?)',
+            [$data['quiz_id'], trim($data['question']), trim($data['opt_a']),
+             trim($data['opt_b']), trim($data['opt_c']), trim($data['opt_d']),
+             $data['correct_ans'], $data['order_num']??0]
         );
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM kuis WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM quizzes WHERE id=?', [$id]); }
 
     public static function hitung(): int
     {
-        $b = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM kuis');
+        $b = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM quizzes');
         return (int)($b['jml'] ?? 0);
     }
 }
@@ -200,59 +199,59 @@ class ModelForum
     public static function ambilUtasBerdasarkanMataKuliah(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT uf.*,p.nama AS nama_penulis,p.avatar,p.peran AS peran_penulis,
-             (SELECT COUNT(*) FROM balasan_forum WHERE id_utas=uf.id) AS jumlah_balasan
-             FROM utas_forum uf JOIN pengguna p ON uf.id_pengguna=p.id
-             WHERE uf.id_mata_kuliah=? ORDER BY uf.disematkan DESC,uf.diperbarui_pada DESC', [$idMataKuliah]
+            'SELECT ft.*,u.name AS nama_penulis,u.avatar,u.role AS peran_penulis,
+             (SELECT COUNT(*) FROM forum_replies WHERE thread_id=ft.id) AS jumlah_balasan
+             FROM forum_threads ft JOIN users u ON ft.user_id=u.id
+             WHERE ft.course_id=? ORDER BY ft.is_pinned DESC,ft.updated_at DESC', [$idMataKuliah]
         );
     }
 
     public static function ambilUtasBerdasarkanId(int $id): ?array
     {
         return BasisData::ambilSatu(
-            'SELECT uf.*,p.nama AS nama_penulis,p.avatar,p.peran AS peran_penulis
-             FROM utas_forum uf JOIN pengguna p ON uf.id_pengguna=p.id WHERE uf.id=?', [$id]
+            'SELECT ft.*,u.name AS nama_penulis,u.avatar,u.role AS peran_penulis
+             FROM forum_threads ft JOIN users u ON ft.user_id=u.id WHERE ft.id=?', [$id]
         );
     }
 
     public static function ambilBalasan(int $idUtas): array
     {
         return BasisData::ambilSemua(
-            'SELECT bf.*,p.nama AS nama_penulis,p.avatar,p.peran AS peran_penulis
-             FROM balasan_forum bf JOIN pengguna p ON bf.id_pengguna=p.id
-             WHERE bf.id_utas=? ORDER BY bf.dibuat_pada', [$idUtas]
+            'SELECT fr.*,u.name AS nama_penulis,u.avatar,u.role AS peran_penulis
+             FROM forum_replies fr JOIN users u ON fr.user_id=u.id
+             WHERE fr.thread_id=? ORDER BY fr.created_at', [$idUtas]
         );
     }
 
     public static function buatUtas(array $data): int
     {
         return BasisData::jalankan(
-            'INSERT INTO utas_forum (id_mata_kuliah,id_pengguna,judul,isi) VALUES (?,?,?,?)',
-            [$data['id_mata_kuliah'], $data['id_pengguna'], trim($data['judul']), trim($data['isi'])]
+            'INSERT INTO forum_threads (course_id,user_id,title,content) VALUES (?,?,?,?)',
+            [$data['course_id'], $data['user_id'], trim($data['title']), trim($data['content'])]
         );
     }
 
     public static function tambahBalasan(array $data): void
     {
         BasisData::jalankan(
-            'INSERT INTO balasan_forum (id_utas,id_pengguna,isi) VALUES (?,?,?)',
-            [$data['id_utas'], $data['id_pengguna'], trim($data['isi'])]
+            'INSERT INTO forum_replies (thread_id,user_id,content) VALUES (?,?,?)',
+            [$data['thread_id'], $data['user_id'], trim($data['content'])]
         );
-        BasisData::jalankan('UPDATE utas_forum SET diperbarui_pada=NOW() WHERE id=?', [$data['id_utas']]);
+        BasisData::jalankan('UPDATE forum_threads SET updated_at=NOW() WHERE id=?', [$data['thread_id']]);
     }
 
     public static function tandaiTerbaik(int $idBalasan, int $idUtas): void
     {
-        BasisData::jalankan('UPDATE balasan_forum SET jawaban_terbaik=0 WHERE id_utas=?', [$idUtas]);
-        BasisData::jalankan('UPDATE balasan_forum SET jawaban_terbaik=1 WHERE id=?', [$idBalasan]);
+        BasisData::jalankan('UPDATE forum_replies SET is_best_answer=0 WHERE thread_id=?', [$idUtas]);
+        BasisData::jalankan('UPDATE forum_replies SET is_best_answer=1 WHERE id=?', [$idBalasan]);
     }
 
     public static function tambahJumlahDilihat(int $id): void
     {
-        BasisData::jalankan('UPDATE utas_forum SET jumlah_dilihat=jumlah_dilihat+1 WHERE id=?', [$id]);
+        BasisData::jalankan('UPDATE forum_threads SET views=views+1 WHERE id=?', [$id]);
     }
 
-    public static function hapusUtas(int $id): void { BasisData::jalankan('DELETE FROM utas_forum WHERE id=?', [$id]); }
+    public static function hapusUtas(int $id): void { BasisData::jalankan('DELETE FROM forum_threads WHERE id=?', [$id]); }
 }
 
 class ModelPengumuman
@@ -260,28 +259,28 @@ class ModelPengumuman
     public static function ambilGlobal(): array
     {
         return BasisData::ambilSemua(
-            'SELECT pg.*,p.nama AS nama_pembuat FROM pengumuman pg JOIN pengguna p ON pg.dibuat_oleh=p.id
-             WHERE pg.global=1 ORDER BY pg.dibuat_pada DESC LIMIT 10'
+            'SELECT a.*,u.name AS nama_pembuat FROM announcements a JOIN users u ON a.created_by=u.id
+             WHERE a.is_global=1 ORDER BY a.created_at DESC LIMIT 10'
         );
     }
 
     public static function ambilBerdasarkanMataKuliah(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT pg.*,p.nama AS nama_pembuat FROM pengumuman pg JOIN pengguna p ON pg.dibuat_oleh=p.id
-             WHERE pg.id_mata_kuliah=? ORDER BY pg.dibuat_pada DESC', [$idMataKuliah]
+            'SELECT a.*,u.name AS nama_pembuat FROM announcements a JOIN users u ON a.created_by=u.id
+             WHERE a.course_id=? ORDER BY a.created_at DESC', [$idMataKuliah]
         );
     }
 
     public static function buat(array $data): void
     {
         BasisData::jalankan(
-            'INSERT INTO pengumuman (judul,isi,id_mata_kuliah,global,dibuat_oleh) VALUES (?,?,?,?,?)',
-            [trim($data['judul']), trim($data['isi']), $data['id_mata_kuliah']??null, $data['global']??0, $data['dibuat_oleh']]
+            'INSERT INTO announcements (title,content,course_id,is_global,created_by) VALUES (?,?,?,?,?)',
+            [trim($data['title']), trim($data['content']), $data['course_id']??null, $data['is_global']??0, $data['created_by']]
         );
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM pengumuman WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM announcements WHERE id=?', [$id]); }
 }
 
 class ModelKalender
@@ -289,21 +288,21 @@ class ModelKalender
     public static function ambilSemua(): array
     {
         return BasisData::ambilSemua(
-            'SELECT ak.*,p.nama AS nama_pembuat FROM acara_kalender ak
-             JOIN pengguna p ON ak.dibuat_oleh=p.id ORDER BY ak.tanggal_mulai'
+            'SELECT e.*,u.name AS nama_pembuat FROM calendar_events e
+             JOIN users u ON e.created_by=u.id ORDER BY e.start_date'
         );
     }
 
     public static function buat(array $data): void
     {
         BasisData::jalankan(
-            'INSERT INTO acara_kalender (judul,deskripsi,jenis,tanggal_mulai,tanggal_selesai,warna,dibuat_oleh) VALUES (?,?,?,?,?,?,?)',
-            [trim($data['judul']), trim($data['deskripsi']??''), $data['jenis']??'acara',
-             $data['tanggal_mulai'], $data['tanggal_selesai']?:null, $data['warna']??'#4f8ef0', $data['dibuat_oleh']]
+            'INSERT INTO calendar_events (title,description,event_type,start_date,end_date,color,created_by) VALUES (?,?,?,?,?,?,?)',
+            [trim($data['title']), trim($data['description']??''), $data['event_type']??'event',
+             $data['start_date'], $data['end_date']?:null, $data['color']??'#4f8ef0', $data['created_by']]
         );
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM acara_kalender WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM calendar_events WHERE id=?', [$id]); }
 }
 
 class ModelPemberitahuan
@@ -311,7 +310,7 @@ class ModelPemberitahuan
     public static function ambilBerdasarkanPengguna(int $idPengguna, int $batas = 30): array
     {
         return BasisData::ambilSemua(
-            'SELECT * FROM pemberitahuan WHERE id_pengguna=? ORDER BY dibuat_pada DESC LIMIT ?',
+            'SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT ?',
             [$idPengguna, $batas]
         );
     }
@@ -319,22 +318,22 @@ class ModelPemberitahuan
     public static function hitungBelumDibaca(int $idPengguna): int
     {
         $b = BasisData::ambilSatu(
-            'SELECT COUNT(*) AS jml FROM pemberitahuan WHERE id_pengguna=? AND sudah_dibaca=0', [$idPengguna]
+            'SELECT COUNT(*) AS jml FROM notifications WHERE user_id=? AND is_read=0', [$idPengguna]
         );
         return (int)($b['jml'] ?? 0);
     }
 
     public static function tandaiSudahDibaca(int $idPengguna): void
     {
-        BasisData::jalankan('UPDATE pemberitahuan SET sudah_dibaca=1 WHERE id_pengguna=?', [$idPengguna]);
+        BasisData::jalankan('UPDATE notifications SET is_read=1 WHERE user_id=?', [$idPengguna]);
     }
 
-    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM pemberitahuan WHERE id=?', [$id]); }
+    public static function hapus(int $id): void { BasisData::jalankan('DELETE FROM notifications WHERE id=?', [$id]); }
 
     public static function buat(int $idPengguna, string $judul, string $pesan, string $jenis = 'info', string $tautan = ''): void
     {
         BasisData::jalankan(
-            'INSERT INTO pemberitahuan (id_pengguna,judul,pesan,jenis,tautan) VALUES (?,?,?,?,?)',
+            'INSERT INTO notifications (user_id,title,message,type,link) VALUES (?,?,?,?,?)',
             [$idPengguna, $judul, $pesan, $jenis, $tautan]
         );
     }

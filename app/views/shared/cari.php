@@ -20,7 +20,7 @@ $totalHasil = array_sum(array_map('count', $hasil));
   <input type="hidden" name="halaman" value="cari">
   <div style="display:flex;gap:10px">
     <input type="text" name="q" class="masukan-form" value="<?= e($kataCari ?? '') ?>"
-           placeholder="Cari mata kuliah, materi, forum..." style="flex:1;font-size:15px;padding:12px 16px" autofocus>
+           placeholder="Cari mata kuliah, materials, forum..." style="flex:1;font-size:15px;padding:12px 16px" autofocus>
     <button type="submit" class="tombol tombol-utama" style="padding:12px 22px">🔍 Cari</button>
   </div>
 </form>
@@ -42,25 +42,25 @@ $renderHasil = function(array $items, string $ikon, string $judul, callable $bua
     $tautan = $buatTautan($r);
     echo '<a href="' . e($tautan) . '" style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--batas);text-decoration:none;color:inherit">';
     echo '<div style="width:36px;height:36px;background:var(--permukaan2);border:1.5px solid var(--batas);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">' . $ikon . '</div>';
-    echo '<div style="flex:1;overflow:hidden"><div class="teks-sangat-tebal teks-kecil">' . e($r['nama']) . '</div>';
+    echo '<div style="flex:1;overflow:hidden"><div class="teks-sangat-tebal teks-kecil">' . e($r['nama'] ?? $r['name'] ?? '') . '</div>';
     echo '<div class="teks-samar teks-xs truncate">' . e(mb_substr($r['keterangan']??'',0,80)) . '</div></div>';
     echo '<span class="teks-utama">→</span></a>';
   }
   echo '</div>';
 };
 
-$renderHasil($hasil['mata_kuliah'] ?? [], '📚', 'Mata Kuliah', fn($r) => 'index.php?halaman=detail_matkul&id='.$r['id']);
-$renderHasil($hasil['materi']     ?? [], '📦', 'Materi',      fn($r) => 'index.php?halaman=detail_matkul&id='.$r['id_mata_kuliah'].'&tab=materi');
-$renderHasil($hasil['forum']      ?? [], '💬', 'Forum',       fn($r) => 'index.php?halaman=utas_forum&id='.$r['id']);
+$renderHasil($hasil['courses'] ?? [], '📚', 'Mata Kuliah', fn($r) => 'index.php?halaman=detail_matkul&id='.$r['id']);
+$renderHasil($hasil['materials']     ?? [], '📦', 'Materi',      fn($r) => 'index.php?halaman=detail_matkul&id='.$r['course_id'].'&tab=materi');
+$renderHasil($hasil['forum']      ?? [], '💬', 'Forum',       fn($r) => 'index.php?halaman=forum_threads&id='.$r['id']);
 
-if (!empty($hasil['pengguna'])): ?>
+if (!empty($hasil['users'])): ?>
   <div class="kartu">
-    <div class="judul-bagian mb-14" style="margin-bottom:12px">👥 Pengguna (<?= count($hasil['pengguna']) ?>)</div>
-    <?php foreach ($hasil['pengguna'] as $r): ?>
+    <div class="judul-bagian mb-14" style="margin-bottom:12px">👥 Pengguna (<?= count($hasil['users']) ?>)</div>
+    <?php foreach ($hasil['users'] as $r): ?>
       <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--batas)">
-        <div class="avatar"><?= e(buatInisial($r['nama'])) ?></div>
+        <div class="avatar"><?= e(buatInisial($r['nama'] ?? $r['name'] ?? '')) ?></div>
         <div>
-          <div class="teks-sangat-tebal teks-kecil"><?= e($r['nama']) ?></div>
+          <div class="teks-sangat-tebal teks-kecil"><?= e($r['nama'] ?? $r['name'] ?? '') ?></div>
           <div class="teks-samar teks-xs"><?= e($r['keterangan']) ?></div>
         </div>
       </div>

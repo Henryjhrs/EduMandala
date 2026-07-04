@@ -16,8 +16,8 @@
     <?php if(!empty($galat)): ?><div class="pesan pesan-galat"><i class="ri-error-warning-line"></i> <?= e($galat) ?></div><?php endif; ?>
     <form method="POST" action="index.php?halaman=masuk">
       <?= inputCsrf() ?>
-      <div class="grup-form"><label class="label-form">Surel</label><input type="email" name="surel" class="masukan-form" required placeholder="nama@edumandala.id" value="<?= e($_POST['surel']??'') ?>"></div>
-      <div class="grup-form"><label class="label-form">Kata Sandi</label><input type="password" name="sandi" class="masukan-form" required placeholder="••••••••"></div>
+      <div class="grup-form"><label class="label-form">Surel</label><input type="email" name="email" class="masukan-form" required placeholder="nama@edumandala.id" value="<?= e($_POST['email']??'') ?>"></div>
+      <div class="grup-form"><label class="label-form">Kata Sandi</label><input type="password" name="password" class="masukan-form" required placeholder="••••••••"></div>
       <button type="submit" class="tombol tombol-utama tombol-penuh" style="margin-top:4px">Masuk ke Sistem →</button>
     </form>
     <div class="bungkus-demo">

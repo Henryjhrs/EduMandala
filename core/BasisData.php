@@ -14,14 +14,14 @@ class BasisData
 
         $host    = Konfigurasi::ambil('DB_HOST',     'localhost');
         $nama    = Konfigurasi::ambil('DB_NAMA',     'edumandala_db');
-        $pengguna = Konfigurasi::ambil('DB_PENGGUNA', 'root');
+        $users = Konfigurasi::ambil('DB_PENGGUNA', 'root');
         $sandi   = Konfigurasi::ambil('DB_SANDI',    '');
         $charset = Konfigurasi::ambil('DB_CHARSET',  'utf8mb4');
 
         try {
             self::$koneksi = new PDO(
                 "mysql:host={$host};dbname={$nama};charset={$charset}",
-                $pengguna, $sandi,
+                $users, $sandi,
                 [
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

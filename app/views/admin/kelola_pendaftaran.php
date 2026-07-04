@@ -35,12 +35,12 @@ require __DIR__ . '/../shared/layout.php';
   <!-- Info mahasiswa -->
   <div class="kartu" style="margin-bottom:18px">
     <div style="display:flex;align-items:center;gap:14px">
-      <div class="avatar avatar-sedang"><?= e($pengguna['avatar']) ?></div>
+      <div class="avatar avatar-sedang"><?= e($users['avatar']) ?></div>
       <div>
-        <div class="teks-sangat-tebal" style="font-size:15px"><?= e($pengguna['nama']) ?></div>
+        <div class="teks-sangat-tebal" style="font-size:15px"><?= e($users['name']) ?></div>
         <div class="teks-samar teks-xs">
-          <?= e($pengguna['surel']) ?> &nbsp;·&nbsp;
-          NIM <span class="mono"><?= e($pengguna['nomor_id'] ?? '—') ?></span>
+          <?= e($users['email']) ?> &nbsp;·&nbsp;
+          NIM <span class="mono"><?= e($users['identifier'] ?? '—') ?></span>
         </div>
       </div>
       <span class="lencana lencana-hijau" style="margin-left:auto">
@@ -50,7 +50,7 @@ require __DIR__ . '/../shared/layout.php';
   </div>
 
   <!-- Form ceklis -->
-  <form method="POST" action="index.php?halaman=kelola_pendaftaran&id=<?= $pengguna['id'] ?>">
+  <form method="POST" action="index.php?halaman=kelola_pendaftaran&id=<?= $users['id'] ?>">
     <?= inputCsrf() ?>
 
     <div class="kartu" style="padding:0;overflow:hidden">
@@ -93,12 +93,12 @@ require __DIR__ . '/../shared/layout.php';
             <div style="flex:1;min-width:0">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
                 <span class="mono" style="font-size:11px;background:var(--brand-light);color:var(--brand);
-                      padding:2px 8px;border-radius:5px;font-weight:700"><?= e($mk['kode']) ?></span>
-                <span class="teks-sangat-tebal" style="font-size:13.5px"><?= e($mk['judul']) ?></span>
+                      padding:2px 8px;border-radius:5px;font-weight:700"><?= e($mk['code']) ?></span>
+                <span class="teks-sangat-tebal" style="font-size:13.5px"><?= e($mk['title']) ?></span>
               </div>
               <div class="teks-samar" style="font-size:12px">
                 <i class="ri-user-star-line"></i> <?= e($mk['nama_dosen'] ?? '—') ?>
-                &nbsp;·&nbsp; <?= (int)($mk['sks'] ?? 0) ?> SKS
+                &nbsp;·&nbsp; <?= (int)($mk['credits'] ?? 0) ?> SKS
                 &nbsp;·&nbsp; <?= e($mk['semester'] ?? '—') ?>
               </div>
             </div>

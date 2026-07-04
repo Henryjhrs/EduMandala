@@ -3,7 +3,7 @@
 $judulHalaman = 'Ubah Pengguna';
 $halamanAktif = 'pengguna_admin';
 require __DIR__ . '/../shared/layout.php';
-$peranSaatIni = $lama['peran'] ?? $pengguna['peran'];
+$peranSaatIni = $lama['role'] ?? $users['role'];
 ?>
 <div class="remah-roti">
   <a href="index.php?halaman=daftar_pengguna">Pengguna</a><span>›</span><span>Ubah</span>
@@ -19,19 +19,19 @@ $peranSaatIni = $lama['peran'] ?? $pengguna['peran'];
     </div>
   <?php endif; ?>
 
-  <form method="POST" action="index.php?halaman=edit_pengguna&id=<?= $pengguna['id'] ?>">
+  <form method="POST" action="index.php?halaman=edit_pengguna&id=<?= $users['id'] ?>">
     <?= inputCsrf() ?>
 
-    <!-- Info pengguna -->
+    <!-- Info users -->
     <div class="kartu" style="margin-bottom:14px">
       <div style="display:flex;align-items:center;gap:14px;padding:14px;
                   background:var(--permukaan2);border-radius:10px;margin-bottom:20px;
                   border:1.5px solid var(--batas)">
-        <div class="avatar avatar-sedang"><?= e($pengguna['avatar']) ?></div>
+        <div class="avatar avatar-sedang"><?= e($users['avatar']) ?></div>
         <div>
-          <div class="teks-sangat-tebal"><?= e($pengguna['nama']) ?></div>
+          <div class="teks-sangat-tebal"><?= e($users['name']) ?></div>
           <div class="teks-samar teks-xs">
-            <?= e($pengguna['surel']) ?> · Terdaftar <?= formatTanggal($pengguna['dibuat_pada']) ?>
+            <?= e($users['email']) ?> · Terdaftar <?= formatTanggal($users['created_at']) ?>
           </div>
         </div>
       </div>
@@ -39,15 +39,15 @@ $peranSaatIni = $lama['peran'] ?? $pengguna['peran'];
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Nama Lengkap</label>
-          <input type="text" name="nama" class="masukan-form" required
-                 value="<?= e($lama['nama'] ?? $pengguna['nama']) ?>">
+          <input type="text" name="name" class="masukan-form" required
+                 value="<?= e($lama['name'] ?? $users['name']) ?>">
         </div>
         <div class="grup-form">
           <label class="label-form">Peran</label>
-          <select name="peran" id="pilihan-peran" class="pilihan-form" required>
+          <select name="role" id="pilihan-peran" class="pilihan-form" required>
             <?php foreach (['admin'=>'Administrator','dosen'=>'Dosen','mahasiswa'=>'Mahasiswa'] as $val=>$lbl): ?>
               <option value="<?= $val ?>"
-                <?= ($lama['peran'] ?? $pengguna['peran']) === $val ? 'selected' : '' ?>>
+                <?= ($lama['role'] ?? $users['role']) === $val ? 'selected' : '' ?>>
                 <?= $lbl ?>
               </option>
             <?php endforeach; ?>
@@ -56,13 +56,13 @@ $peranSaatIni = $lama['peran'] ?? $pengguna['peran'];
       </div>
       <div class="grup-form">
         <label class="label-form">Surel</label>
-        <input type="email" name="surel" class="masukan-form" required
-               value="<?= e($lama['surel'] ?? $pengguna['surel']) ?>">
+        <input type="email" name="email" class="masukan-form" required
+               value="<?= e($lama['email'] ?? $users['email']) ?>">
       </div>
       <div class="grup-form">
         <label class="label-form">NIM / NIP</label>
-        <input type="text" name="nomor_id" class="masukan-form mono"
-               value="<?= e($lama['nomor_id'] ?? $pengguna['nomor_id']) ?>">
+        <input type="text" name="identifier" class="masukan-form mono"
+               value="<?= e($lama['identifier'] ?? $users['identifier']) ?>">
       </div>
       <hr>
       <div class="baris-form">
@@ -123,13 +123,13 @@ $peranSaatIni = $lama['peran'] ?? $pengguna['peran'];
                   <span class="mono"
                         style="font-size:10.5px;background:var(--brand-light);color:var(--brand);
                                padding:1px 7px;border-radius:4px;font-weight:700">
-                    <?= e($mk['kode']) ?>
+                    <?= e($mk['code']) ?>
                   </span>
-                  <span class="teks-sangat-tebal" style="font-size:13px"><?= e($mk['judul']) ?></span>
+                  <span class="teks-sangat-tebal" style="font-size:13px"><?= e($mk['title']) ?></span>
                 </div>
                 <div class="teks-samar" style="font-size:11.5px;margin-top:2px">
                   <i class="ri-user-star-line"></i> <?= e($mk['nama_dosen'] ?? '—') ?>
-                  &nbsp;·&nbsp; <?= (int)($mk['sks'] ?? 0) ?> SKS
+                  &nbsp;·&nbsp; <?= (int)($mk['credits'] ?? 0) ?> SKS
                 </div>
               </div>
               <?php if ($checked): ?>

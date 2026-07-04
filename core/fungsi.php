@@ -116,7 +116,7 @@ function tebakJenisBerkas(string $namaBerkas): string
         'ppt','pptx'      => 'ppt',
         'doc','docx'      => 'doc',
         'zip','rar'       => 'zip',
-        default           => 'lainnya',
+        default           => 'other',
     };
 }
 

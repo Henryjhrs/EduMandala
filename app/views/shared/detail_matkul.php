@@ -1,15 +1,15 @@
 <?php
 // app/tampilan/bersama/rincian_matkul.php
-$judulHalaman = $mataKuliah['judul'];
-$halamanAktif = 'mata_kuliah';
+$judulHalaman = $mataKuliah['title'];
+$halamanAktif = 'courses';
 require __DIR__ . '/layout.php';
-$ikonJenis  = ['pdf'=>'<i class="ri-file-pdf-2-line"></i>','video'=>'<i class="ri-play-circle-line"></i>','ppt'=>'<i class="ri-slideshow-3-line"></i>','doc'=>'<i class="ri-file-word-2-line"></i>','zip'=>'<i class="ri-file-zip-line"></i>','lainnya'=>'<i class="ri-file-3-line"></i>'];
-$kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc'=>'jenis-doc','zip'=>'jenis-zip','lainnya'=>'jenis-lainnya'];
+$ikonJenis  = ['pdf'=>'<i class="ri-file-pdf-2-line"></i>','video'=>'<i class="ri-play-circle-line"></i>','ppt'=>'<i class="ri-slideshow-3-line"></i>','doc'=>'<i class="ri-file-word-2-line"></i>','zip'=>'<i class="ri-file-zip-line"></i>','other'=>'<i class="ri-file-3-line"></i>'];
+$kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc'=>'jenis-doc','zip'=>'jenis-zip','other'=>'jenis-lainnya'];
 ?>
 
 <div class="remah-roti">
-  <a href="index.php?halaman=mata_kuliah">Mata Kuliah</a>
-  <span>›</span><span><?= e($mataKuliah['judul']) ?></span>
+  <a href="index.php?halaman=courses">Mata Kuliah</a>
+  <span>›</span><span><?= e($mataKuliah['title']) ?></span>
 </div>
 
 <?php if ($kilat['pesan']): ?>
@@ -23,12 +23,12 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
   <div style="display:flex;justify-content:space-between;align-items:flex-start">
     <div>
       <div class="baris-flex" style="gap:8px;margin-bottom:8px">
-        <span class="kode-matkul"><?= e($mataKuliah['kode']) ?></span>
-        <span class="lencana lencana-biru"><?= $mataKuliah['sks'] ?> SKS</span>
-        <span class="lencana lencana-abu"><?= e($mataKuliah['kategori']??'') ?></span>
+        <span class="kode-matkul"><?= e($mataKuliah['code']) ?></span>
+        <span class="lencana lencana-biru"><?= $mataKuliah['credits'] ?> SKS</span>
+        <span class="lencana lencana-abu"><?= e($mataKuliah['category']??'') ?></span>
       </div>
-      <h2 style="font-size:20px;font-weight:900;margin-bottom:6px"><?= e($mataKuliah['judul']) ?></h2>
-      <p class="teks-redup teks-kecil"><?= e($mataKuliah['deskripsi']??'') ?></p>
+      <h2 style="font-size:20px;font-weight:900;margin-bottom:6px"><?= e($mataKuliah['title']) ?></h2>
+      <p class="teks-redup teks-kecil"><?= e($mataKuliah['description']??'') ?></p>
       <div class="baris-flex" style="margin-top:10px;gap:16px;font-size:13px;color:var(--teks3);font-weight:600">
         <span><i class="ri-user-star-line"></i> <?= e($mataKuliah['nama_dosen']) ?></span>
         <span><i class="ri-group-line"></i> <?= count($mahasiswa) ?> mahasiswa</span>
@@ -53,22 +53,22 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
 <!-- ═══ TAB MATERI ═══ -->
 <?php if ($tabAktif === 'materi'): ?>
   <div class="kepala-bagian mb-14">
-    <div class="judul-bagian"><i class="ri-folder-open-line" style="color:var(--brand)"></i> Materi (<?= count($materi) ?>)</div>
+    <div class="judul-bagian"><i class="ri-folder-open-line" style="color:var(--brand)"></i> Materi (<?= count($materials) ?>)</div>
     <?php if ($peran !== 'mahasiswa'): ?>
       <button class="tombol tombol-utama tombol-kecil" onclick="bukaModal('modal-unggah')">+ Unggah</button>
     <?php endif; ?>
   </div>
 
-  <?php if (empty($materi)): ?>
-    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada materi</div></div>
+  <?php if (empty($materials)): ?>
+    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada materials</div></div>
   <?php else: ?>
-    <?php foreach ($materi as $m): ?>
+    <?php foreach ($materials as $m): ?>
       <div class="item-materi">
-        <div class="ikon-materi <?= $kelasJenis[$m['jenis_berkas']] ?? 'jenis-lainnya' ?>"><?= $ikonJenis[$m['jenis_berkas']] ?? '📎' ?></div>
+        <div class="ikon-materi <?= $kelasJenis[$m['type']] ?? 'jenis-lainnya' ?>"><?= $ikonJenis[$m['type']] ?? '📎' ?></div>
         <div class="info-materi">
-          <div class="judul-materi"><?= e($m['judul']) ?></div>
-          <div class="meta-materi"><?= strtoupper($m['jenis_berkas']) ?> · <?= e($m['ukuran_berkas']) ?> · <?= formatTanggal($m['dibuat_pada']) ?> oleh <?= e($m['nama_pengunggah']) ?></div>
-          <?php if ($m['deskripsi']): ?><div class="teks-xs teks-redup" style="margin-top:2px"><?= e($m['deskripsi']) ?></div><?php endif; ?>
+          <div class="judul-materi"><?= e($m['title']) ?></div>
+          <div class="meta-materi"><?= strtoupper($m['type']) ?> · <?= e($m['file_size']) ?> · <?= formatTanggal($m['created_at']) ?> oleh <?= e($m['nama_pengunggah']) ?></div>
+          <?php if ($m['description']): ?><div class="teks-xs teks-redup" style="margin-top:2px"><?= e($m['description']) ?></div><?php endif; ?>
         </div>
         <div class="aksi-materi">
           <a href="index.php?halaman=unduh_materi&id=<?= $m['id'] ?>" class="tombol tombol-sekunder tombol-kecil"><i class="ri-download-2-line"></i> Unduh</a>
@@ -77,7 +77,7 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
               <?= inputCsrf() ?>
               <input type="hidden" name="id" value="<?= $m['id'] ?>">
               <button type="submit" class="tombol tombol-bahaya tombol-kecil tombol-ikon"
-                      data-konfirmasi="Hapus materi ini?"><i class="ri-delete-bin-6-line"></i></button>
+                      data-konfirmasi="Hapus materials ini?"><i class="ri-delete-bin-6-line"></i></button>
             </form>
           <?php endif; ?>
         </div>
@@ -93,14 +93,14 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
       </div>
       <form method="POST" action="index.php?halaman=unggah_materi" enctype="multipart/form-data">
         <?= inputCsrf() ?>
-        <input type="hidden" name="id_mata_kuliah" value="<?= $mataKuliah['id'] ?>">
+        <input type="hidden" name="course_id" value="<?= $mataKuliah['id'] ?>">
         <div class="grup-form">
           <label class="label-form">Judul Materi</label>
-          <input type="text" name="judul" class="masukan-form" required placeholder="Pengantar HTML5">
+          <input type="text" name="title" class="masukan-form" required placeholder="Pengantar HTML5">
         </div>
         <div class="grup-form">
           <label class="label-form">Deskripsi (opsional)</label>
-          <textarea name="deskripsi" class="area-form" rows="2" placeholder="Deskripsi singkat materi..."></textarea>
+          <textarea name="description" class="area-form" rows="2" placeholder="Deskripsi singkat materials..."></textarea>
         </div>
         <div class="grup-form">
           <label class="label-form">Berkas (PDF, Video, PPT, DOC, ZIP)</label>
@@ -120,35 +120,35 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
 <!-- ═══ TAB TUGAS ═══ -->
 <?php elseif ($tabAktif === 'tugas'): ?>
   <div class="kepala-bagian mb-14">
-    <div class="judul-bagian"><i class="ri-task-line" style="color:var(--brand)"></i> Tugas (<?= count($tugas) ?>)</div>
+    <div class="judul-bagian"><i class="ri-task-line" style="color:var(--brand)"></i> Tugas (<?= count($assignments) ?>)</div>
     <?php if ($peran !== 'mahasiswa'): ?>
-      <button class="tombol tombol-utama tombol-kecil" onclick="bukaModal('modal-tugas')">+ Buat Tugas</button>
+      <button class="tombol tombol-utama tombol-kecil" onclick="bukaModal('modal-assignments')">+ Buat Tugas</button>
     <?php endif; ?>
   </div>
 
-  <?php if (empty($tugas)): ?>
-    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada tugas</div></div>
+  <?php if (empty($assignments)): ?>
+    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada assignments</div></div>
   <?php else: ?>
-    <?php foreach ($tugas as $t):
-      $sudahLewat_ = sudahLewat($t['batas_waktu']);
+    <?php foreach ($assignments as $t):
+      $sudahLewat_ = sudahLewat($t['deadline']);
       $pengumpulanSaya = $peran==='mahasiswa' ? ModelTugas::ambilPengumpulanPengguna($t['id'],Autentikasi::id()) : null;
     ?>
       <div class="kartu kartu-kecil" style="margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start">
           <div style="flex:1">
             <div class="baris-flex" style="margin-bottom:6px;flex-wrap:wrap;gap:6px">
-              <span class="teks-sangat-tebal"><?= e($t['judul']) ?></span>
+              <span class="teks-sangat-tebal"><?= e($t['title']) ?></span>
               <span class="lencana lencana-<?= $sudahLewat_?'merah':'hijau' ?>"><?= $sudahLewat_?'Ditutup':'Aktif' ?></span>
               <?php if ($pengumpulanSaya): ?>
-                <?php if ($pengumpulanSaya['nilai']!==null): ?>
-                  <span class="lencana lencana-hijau"><i class="ri-checkbox-circle-line"></i> Nilai: <?= $pengumpulanSaya['nilai'] ?>/<?= $t['nilai_maksimal'] ?></span>
+                <?php if ($pengumpulanSaya['score']!==null): ?>
+                  <span class="lencana lencana-hijau"><i class="ri-checkbox-circle-line"></i> Nilai: <?= $pengumpulanSaya['score'] ?>/<?= $t['max_score'] ?></span>
                 <?php else: ?>
                   <span class="lencana lencana-kuning"><i class="ri-time-line"></i> Dikumpulkan</span>
                 <?php endif; ?>
               <?php endif; ?>
             </div>
             <div class="teks-samar teks-xs">
-              Batas waktu: <?= formatTanggalJam($t['batas_waktu']) ?> · Nilai maks: <?= $t['nilai_maksimal'] ?>
+              Batas waktu: <?= formatTanggalJam($t['deadline']) ?> · Nilai maks: <?= $t['max_score'] ?>
               <?php if ($peran!=='mahasiswa'): ?>
                 · <i class='ri-upload-2-line'></i> <?= $t['jumlah_dikumpulkan'] ?> dikumpulkan · <i class='ri-checkbox-circle-line'></i> <?= $t['jumlah_dinilai'] ?> dinilai
               <?php endif; ?>
@@ -161,7 +161,7 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
                 <?= inputCsrf() ?>
                 <input type="hidden" name="id" value="<?= $t['id'] ?>">
                 <button type="submit" class="tombol tombol-bahaya tombol-kecil tombol-ikon"
-                        data-konfirmasi="Hapus tugas ini?"><i class="ri-delete-bin-6-line"></i></button>
+                        data-konfirmasi="Hapus assignments ini?"><i class="ri-delete-bin-6-line"></i></button>
               </form>
             <?php endif; ?>
           </div>
@@ -171,32 +171,32 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
   <?php endif; ?>
 
   <?php if ($peran !== 'mahasiswa'): ?>
-  <div class="latar-modal" id="modal-tugas" style="display:none">
+  <div class="latar-modal" id="modal-assignments" style="display:none">
     <div class="kotak-modal">
-      <div class="judul-modal"><i class="ri-task-line"></i> Buat Tugas <button class="tutup-modal" onclick="tutupModal('modal-tugas')">✕</button></div>
+      <div class="judul-modal"><i class="ri-task-line"></i> Buat Tugas <button class="tutup-modal" onclick="tutupModal('modal-assignments')">✕</button></div>
       <form method="POST" action="index.php?halaman=buat_tugas">
         <?= inputCsrf() ?>
-        <input type="hidden" name="id_mata_kuliah" value="<?= $mataKuliah['id'] ?>">
+        <input type="hidden" name="course_id" value="<?= $mataKuliah['id'] ?>">
         <div class="grup-form">
           <label class="label-form">Judul Tugas</label>
-          <input type="text" name="judul" class="masukan-form" required placeholder="Tugas 1: Buat Halaman Web">
+          <input type="text" name="title" class="masukan-form" required placeholder="Tugas 1: Buat Halaman Web">
         </div>
         <div class="grup-form">
           <label class="label-form">Instruksi / Deskripsi</label>
-          <textarea name="deskripsi" class="area-form" rows="4" required placeholder="Jelaskan instruksi tugas secara rinci..."></textarea>
+          <textarea name="description" class="area-form" rows="4" required placeholder="Jelaskan instruksi assignments secara rinci..."></textarea>
         </div>
         <div class="baris-form">
           <div class="grup-form">
             <label class="label-form">Batas Waktu</label>
-            <input type="datetime-local" name="batas_waktu" class="masukan-form" required>
+            <input type="datetime-local" name="deadline" class="masukan-form" required>
           </div>
           <div class="grup-form">
             <label class="label-form">Nilai Maksimum</label>
-            <input type="number" name="nilai_maksimal" class="masukan-form" value="100" min="1" max="1000">
+            <input type="number" name="max_score" class="masukan-form" value="100" min="1" max="1000">
           </div>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button type="button" class="tombol tombol-sekunder" onclick="tutupModal('modal-tugas')">Batal</button>
+          <button type="button" class="tombol tombol-sekunder" onclick="tutupModal('modal-assignments')">Batal</button>
           <button type="submit" class="tombol tombol-utama">Simpan →</button>
         </div>
       </form>
@@ -207,38 +207,38 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
 <!-- ═══ TAB KUIS ═══ -->
 <?php elseif ($tabAktif === 'kuis'): ?>
   <div class="kepala-bagian mb-14">
-    <div class="judul-bagian"><i class="ri-questionnaire-line" style="color:var(--brand)"></i> Kuis (<?= count($kuis) ?>)</div>
+    <div class="judul-bagian"><i class="ri-questionnaire-line" style="color:var(--brand)"></i> Kuis (<?= count($quizzes) ?>)</div>
     <?php if ($peran !== 'mahasiswa'): ?>
       <a href="index.php?halaman=buat_kuis&id_mata_kuliah=<?= $mataKuliah['id'] ?>" class="tombol tombol-utama tombol-kecil">+ Buat Kuis</a>
     <?php endif; ?>
   </div>
 
-  <?php if (empty($kuis)): ?>
-    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada kuis</div></div>
+  <?php if (empty($quizzes)): ?>
+    <div class="kosong"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada quizzes</div></div>
   <?php else: ?>
-    <?php foreach ($kuis as $k):
+    <?php foreach ($quizzes as $k):
       $percobaanSaya = [];
       if ($peran === 'mahasiswa') {
-        $percobaanSaya = array_filter(ModelKuis::ambilPercobaanPengguna($k['id'],Autentikasi::id()), fn($p)=>$p['diselesaikan_pada']!==null);
+        $percobaanSaya = array_filter(ModelKuis::ambilPercobaanPengguna($k['id'],Autentikasi::id()), fn($p)=>$p['finished_at']!==null);
       }
       $nilaiTerbaik = !empty($percobaanSaya) ? (float)max(array_column(array_values($percobaanSaya),'nilai')) : null;
-      $sisaCoba     = (int)$k['maks_percobaan'] - count($percobaanSaya);
-      $bisaDikerjakan = $sisaCoba>0 && (!$k['batas_waktu'] || !sudahLewat($k['batas_waktu']));
+      $sisaCoba     = (int)$k['max_attempts'] - count($percobaanSaya);
+      $bisaDikerjakan = $sisaCoba>0 && (!$k['deadline'] || !sudahLewat($k['deadline']));
     ?>
       <div class="kartu kartu-kecil" style="margin-bottom:8px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start">
           <div style="flex:1">
             <div class="baris-flex" style="margin-bottom:6px;flex-wrap:wrap;gap:6px">
-              <span class="teks-sangat-tebal"><?= e($k['judul']) ?></span>
-              <span class="lencana lencana-abu"><i class="ri-timer-line"></i> <?= $k['durasi_menit'] ?> menit</span>
+              <span class="teks-sangat-tebal"><?= e($k['title']) ?></span>
+              <span class="lencana lencana-abu"><i class="ri-timer-line"></i> <?= $k['duration'] ?> menit</span>
               <span class="lencana lencana-abu"><i class="ri-questionnaire-line"></i> <?= $k['jumlah_soal'] ?> soal</span>
               <?php if ($nilaiTerbaik!==null): ?>
-                <span class="lencana lencana-<?= $nilaiTerbaik>=$k['nilai_kelulusan']?'hijau':'merah' ?>">Nilai: <?= round($nilaiTerbaik) ?>%</span>
+                <span class="lencana lencana-<?= $nilaiTerbaik>=$k['pass_score']?'hijau':'merah' ?>">Nilai: <?= round($nilaiTerbaik) ?>%</span>
               <?php endif; ?>
             </div>
             <div class="teks-samar teks-xs">
-              <?= $k['batas_waktu']?'Batas waktu: '.formatTanggalJam($k['batas_waktu']):'Tanpa batas waktu' ?>
-              · Maks: <?= $k['maks_percobaan'] ?>x · Lulus: <?= $k['nilai_kelulusan'] ?>%
+              <?= $k['deadline']?'Batas waktu: '.formatTanggalJam($k['deadline']):'Tanpa batas waktu' ?>
+              · Maks: <?= $k['max_attempts'] ?>x · Lulus: <?= $k['pass_score'] ?>%
               <?php if ($peran!=='mahasiswa'): ?> · <i class="ri-user-line"></i> <?= $k['jumlah_peserta'] ?> peserta<?php endif; ?>
             </div>
           </div>
@@ -252,7 +252,7 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
                 <?= inputCsrf() ?>
                 <input type="hidden" name="id" value="<?= $k['id'] ?>">
                 <button type="submit" class="tombol tombol-bahaya tombol-kecil tombol-ikon"
-                        data-konfirmasi="Hapus kuis ini?"><i class="ri-delete-bin-6-line"></i></button>
+                        data-konfirmasi="Hapus quizzes ini?"><i class="ri-delete-bin-6-line"></i></button>
               </form>
             <?php endif; ?>
           </div>
@@ -272,19 +272,19 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
     <div class="kosong"><div class="ikon-kosong"><i class="ri-discuss-line"></i></div><div class="teks-kosong">Belum ada diskusi</div></div>
   <?php else: ?>
     <?php foreach ($utasForum as $u): ?>
-      <a href="index.php?halaman=utas_forum&id=<?= $u['id'] ?>" class="item-utas" style="text-decoration:none;display:flex">
+      <a href="index.php?halaman=forum_threads&id=<?= $u['id'] ?>" class="item-utas" style="text-decoration:none;display:flex">
         <div class="avatar" style="flex-shrink:0"><?= e($u['avatar']??'?') ?></div>
         <div style="flex:1;overflow:hidden">
           <div class="baris-flex" style="gap:6px;margin-bottom:2px">
-            <?php if ($u['disematkan']): ?><i class="ri-pushpin-fill" style="color:var(--peringatan);font-size:13px"></i><?php endif; ?>
-            <span class="judul-utas"><?= e($u['judul']) ?></span>
+            <?php if ($u['is_pinned']): ?><i class="ri-pushpin-fill" style="color:var(--peringatan);font-size:13px"></i><?php endif; ?>
+            <span class="judul-utas"><?= e($u['title']) ?></span>
           </div>
-          <div class="pratinjau-utas"><?= e($u['isi']) ?></div>
+          <div class="pratinjau-utas"><?= e($u['content']) ?></div>
           <div class="meta-utas">
             <span><?= e($u['nama_penulis']) ?></span>
             <span>·</span><span><i class='ri-chat-3-line'></i> <?= $u['jumlah_balasan'] ?></span>
-            <span>·</span><span><i class="ri-eye-line"></i> <?= $u['jumlah_dilihat'] ?></span>
-            <span>·</span><span><?= formatTanggal($u['diperbarui_pada']) ?></span>
+            <span>·</span><span><i class="ri-eye-line"></i> <?= $u['views'] ?></span>
+            <span>·</span><span><?= formatTanggal($u['updated_at']) ?></span>
           </div>
         </div>
         <?php if ($peran !== 'mahasiswa'): ?>
@@ -304,14 +304,14 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
       <div class="judul-modal"><i class="ri-discuss-line"></i> Buat Diskusi <button class="tutup-modal" onclick="tutupModal('modal-forum')">✕</button></div>
       <form method="POST" action="index.php?halaman=buat_utas">
         <?= inputCsrf() ?>
-        <input type="hidden" name="id_mata_kuliah" value="<?= $mataKuliah['id'] ?>">
+        <input type="hidden" name="course_id" value="<?= $mataKuliah['id'] ?>">
         <div class="grup-form">
           <label class="label-form">Judul Diskusi</label>
-          <input type="text" name="judul" class="masukan-form" required placeholder="Apa yang ingin Anda tanyakan? (min. 5 karakter)">
+          <input type="text" name="title" class="masukan-form" required placeholder="Apa yang ingin Anda tanyakan? (min. 5 karakter)">
         </div>
         <div class="grup-form">
           <label class="label-form">Isi Pertanyaan</label>
-          <textarea name="isi" class="area-form" rows="4" required
+          <textarea name="content" class="area-form" rows="4" required
                     placeholder="Jelaskan pertanyaan Anda secara rinci... (min. 10 karakter)"></textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:8px">
@@ -331,10 +331,10 @@ $kelasJenis = ['pdf'=>'jenis-pdf','video'=>'jenis-video','ppt'=>'jenis-ppt','doc
       <tbody>
         <?php foreach ($mahasiswa as $mhs): ?>
           <tr>
-            <td><div class="baris-flex"><div class="avatar"><?= e($mhs['avatar']) ?></div><span class="teks-sangat-tebal teks-kecil"><?= e($mhs['nama']) ?></span></div></td>
-            <td><span class="mono teks-xs"><?= e($mhs['nomor_id']??'—') ?></span></td>
-            <td class="teks-redup teks-kecil"><?= e($mhs['surel']) ?></td>
-            <td class="teks-samar teks-xs"><?= formatTanggal($mhs['didaftarkan_pada']) ?></td>
+            <td><div class="baris-flex"><div class="avatar"><?= e($mhs['avatar']) ?></div><span class="teks-sangat-tebal teks-kecil"><?= e($mhs['name']) ?></span></div></td>
+            <td><span class="mono teks-xs"><?= e($mhs['identifier']??'—') ?></span></td>
+            <td class="teks-redup teks-kecil"><?= e($mhs['email']) ?></td>
+            <td class="teks-samar teks-xs"><?= formatTanggal($mhs['enrolled_at']) ?></td>
           </tr>
         <?php endforeach; ?>
       </tbody>

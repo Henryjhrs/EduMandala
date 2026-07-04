@@ -66,7 +66,7 @@ match($halaman) {
     'beranda'          => ControllerBeranda::tampilkan(),
 
     // Mata Kuliah
-    'mata_kuliah'      => ControllerMataKuliah::daftar(),
+    'courses'      => ControllerMataKuliah::daftar(),
     'detail_matkul'    => ControllerMataKuliah::detail(),
     'buat_matkul'      => ControllerAdmin::buatMataKuliah(),
     'edit_matkul'      => ControllerAdmin::editMataKuliah(),
@@ -77,7 +77,7 @@ match($halaman) {
     // Materi
     'unggah_materi'    => ControllerMateri::unggah(),
     'hapus_materi'     => ControllerMateri::hapus(),
-    'unduh_materi'     => ControllerUnduh::materi(),
+    'unduh_materi'     => ControllerUnduh::materials(),
 
     // Tugas
     'buat_tugas'       => ControllerTugas::buat(),
@@ -85,7 +85,7 @@ match($halaman) {
     'detail_tugas'     => ControllerTugas::detail(),
     'kumpulkan_tugas'  => ControllerTugas::kumpulkan(),
     'beri_nilai'       => ControllerTugas::beriNilai(),
-    'unduh_pengumpulan'=> ControllerUnduh::pengumpulan(),
+    'unduh_pengumpulan'=> ControllerUnduh::submissions(),
 
     // Kuis
     'buat_kuis'        => ControllerKuis::halamanBuat(),
@@ -97,7 +97,7 @@ match($halaman) {
     'hapus_kuis'       => ControllerKuis::hapus(),
 
     // Forum
-    'utas_forum'       => ControllerForum::utas(),
+    'forum_threads'       => ControllerForum::utas(),
     'buat_utas'        => ControllerForum::buatUtas(),
     'balas_utas'       => ControllerForum::tambahBalasan(),
     'tandai_terbaik'   => ControllerForum::tandaiTerbaik(),
@@ -115,11 +115,11 @@ match($halaman) {
     'hapus_pengguna'   => ControllerAdmin::hapusPengguna(),
 
     // Admin — Pengumuman
-    'pengumuman'       => ControllerAdmin::pengumuman(),
+    'announcements'       => ControllerAdmin::announcements(),
     'hapus_pengumuman' => ControllerAdmin::hapusPengumuman(),
 
     // Pemberitahuan
-    'pemberitahuan'    => ControllerPemberitahuan::tampilkan(),
+    'notifications'    => ControllerPemberitahuan::tampilkan(),
     'hapus_pemberitahuan'=> ControllerPemberitahuan::hapus(),
 
     // Nilai Mahasiswa
@@ -133,17 +133,17 @@ match($halaman) {
             $daftar    = [];
             foreach ($tugasList as $t) {
                 $pg = ModelTugas::ambilPengumpulanPengguna($t['id'], Autentikasi::id());
-                if ($pg && $pg['nilai']!==null) {
-                    $daftar[] = ['label'=>$t['judul'],'nilai'=>(int)$pg['nilai'],'maks'=>(int)$t['nilai_maksimal'],'jenis'=>'tugas'];
+                if ($pg && $pg['score']!==null) {
+                    $daftar[] = ['label'=>$t['title'],'score'=>(int)$pg['score'],'maks'=>(int)$t['max_score'],'jenis'=>'tugas'];
                 }
             }
             foreach ($kuisList as $k) {
-                $pc = array_filter(ModelKuis::ambilPercobaanPengguna($k['id'],Autentikasi::id()), fn($p)=>$p['diselesaikan_pada']!==null);
+                $pc = array_filter(ModelKuis::ambilPercobaanPengguna($k['id'],Autentikasi::id()), fn($p)=>$p['finished_at']!==null);
                 if (!empty($pc)) {
-                    $daftar[] = ['label'=>$k['judul'],'nilai'=>round((float)max(array_column(array_values($pc),'nilai'))),'maks'=>100,'jenis'=>'kuis'];
+                    $daftar[] = ['label'=>$k['title'],'score'=>round((float)max(array_column(array_values($pc),'score'))),'maks'=>100,'jenis'=>'kuis'];
                 }
             }
-            $semuaNilai = array_column($daftar,'nilai');
+            $semuaNilai = array_column($daftar,'score');
             $dataNilai[] = ['mata_kuliah'=>$mk,'daftar'=>$daftar,'rata_rata'=>!empty($semuaNilai)?round(array_sum($semuaNilai)/count($semuaNilai),1):null];
         }
         $judulHalaman = 'Nilai Saya'; $halamanAktif = 'nilai_saya';
@@ -158,15 +158,15 @@ match($halaman) {
             $pola = '%'.$kataCari.'%';
             $peran = Autentikasi::peran(); $id = Autentikasi::id();
             if ($peran==='admin') {
-                $hasil['mata_kuliah'] = BasisData::ambilSemua('SELECT id,judul AS nama,kode AS keterangan FROM mata_kuliah WHERE judul LIKE ? OR kode LIKE ? LIMIT 6',[$pola,$pola]);
-                $hasil['pengguna']    = BasisData::ambilSemua('SELECT id,nama,surel AS keterangan FROM pengguna WHERE nama LIKE ? OR surel LIKE ? LIMIT 6',[$pola,$pola]);
+                $hasil['courses'] = BasisData::ambilSemua('SELECT id,title AS nama,code AS keterangan FROM courses WHERE title LIKE ? OR code LIKE ? LIMIT 6',[$pola,$pola]);
+                $hasil['users']    = BasisData::ambilSemua('SELECT id,name AS nama,email AS keterangan FROM users WHERE name LIKE ? OR email LIKE ? LIMIT 6',[$pola,$pola]);
             } elseif ($peran==='dosen') {
-                $hasil['mata_kuliah'] = BasisData::ambilSemua('SELECT id,judul AS nama,kode AS keterangan FROM mata_kuliah WHERE id_dosen=? AND (judul LIKE ? OR kode LIKE ?) LIMIT 6',[$id,$pola,$pola]);
+                $hasil['courses'] = BasisData::ambilSemua('SELECT id,title AS nama,code AS keterangan FROM courses WHERE dosen_id=? AND (title LIKE ? OR code LIKE ?) LIMIT 6',[$id,$pola,$pola]);
             } else {
-                $hasil['mata_kuliah'] = BasisData::ambilSemua('SELECT mk.id,mk.judul AS nama,mk.kode AS keterangan FROM mata_kuliah mk JOIN pendaftaran pd ON mk.id=pd.id_mata_kuliah WHERE pd.id_pengguna=? AND (mk.judul LIKE ? OR mk.kode LIKE ?) LIMIT 6',[$id,$pola,$pola]);
+                $hasil['courses'] = BasisData::ambilSemua('SELECT mk.id,mk.title AS nama,mk.code AS keterangan FROM courses mk JOIN enrollments pd ON mk.id=pd.course_id WHERE pd.user_id=? AND (mk.title LIKE ? OR mk.code LIKE ?) LIMIT 6',[$id,$pola,$pola]);
             }
-            $hasil['materi'] = BasisData::ambilSemua('SELECT id,judul AS nama,jenis_berkas AS keterangan,id_mata_kuliah FROM materi WHERE judul LIKE ? OR deskripsi LIKE ? LIMIT 6',[$pola,$pola]);
-            $hasil['forum']  = BasisData::ambilSemua('SELECT id,judul AS nama,isi AS keterangan,id_mata_kuliah FROM utas_forum WHERE judul LIKE ? OR isi LIKE ? LIMIT 6',[$pola,$pola]);
+            $hasil['materials'] = BasisData::ambilSemua('SELECT id,title AS nama,type AS keterangan,course_id FROM materials WHERE title LIKE ? OR description LIKE ? LIMIT 6',[$pola,$pola]);
+            $hasil['forum']  = BasisData::ambilSemua('SELECT id,title AS nama,content AS keterangan,course_id FROM forum_threads WHERE title LIKE ? OR content LIKE ? LIMIT 6',[$pola,$pola]);
         }
         $judulHalaman = 'Pencarian'; $halamanAktif = '';
         require __DIR__ . '/app/views/shared/cari.php';

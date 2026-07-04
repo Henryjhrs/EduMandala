@@ -1,12 +1,12 @@
 <?php
-// app/tampilan/bersama/utas_forum.php
+// app/tampilan/bersama/forum_threads.php
 $judulHalaman = 'Forum Diskusi';
-$halamanAktif = 'mata_kuliah';
+$halamanAktif = 'courses';
 require __DIR__ . '/layout.php';
 
 // BUG-FIX: null-safe – mataKuliah sudah dijamin ada oleh controller
 $idMatkul    = (int)($mataKuliah['id'] ?? 0);
-$judulMatkul = $mataKuliah['judul'] ?? 'Mata Kuliah';
+$judulMatkul = $mataKuliah['title'] ?? 'Mata Kuliah';
 ?>
 <div class="remah-roti">
   <a href="index.php?halaman=detail_matkul&id=<?= $idMatkul ?>&tab=forum"><?= e($judulMatkul) ?></a>
@@ -20,16 +20,16 @@ $judulMatkul = $mataKuliah['judul'] ?? 'Mata Kuliah';
     <div style="display:flex;align-items:flex-start;gap:14px;margin-bottom:14px">
       <div class="avatar avatar-sedang"><?= e($utas['avatar']??'?') ?></div>
       <div style="flex:1">
-        <h2 style="font-size:18px;font-weight:900;margin-bottom:4px"><?= e($utas['judul']) ?></h2>
+        <h2 style="font-size:18px;font-weight:900;margin-bottom:4px"><?= e($utas['title']) ?></h2>
         <div class="baris-flex" style="font-size:12px;color:var(--teks3);font-weight:600;gap:12px;flex-wrap:wrap">
           <span><?= e($utas['nama_penulis']) ?></span>
           <span class="lencana lencana-<?= $utas['peran_penulis']==='dosen'?'biru':'abu' ?>" style="font-size:10px"><?= $utas['peran_penulis'] ?></span>
-          <span><i class="ri-calendar-2-line"></i> <?= formatTanggalJam($utas['dibuat_pada']) ?></span>
-          <span><i class="ri-eye-line"></i> <?= $utas['jumlah_dilihat'] ?></span>
+          <span><i class="ri-calendar-2-line"></i> <?= formatTanggalJam($utas['created_at']) ?></span>
+          <span><i class="ri-eye-line"></i> <?= $utas['views'] ?></span>
         </div>
       </div>
     </div>
-    <div class="teks-kecil teks-redup" style="line-height:1.8;padding-left:58px"><?= nl2br(e($utas['isi'])) ?></div>
+    <div class="teks-kecil teks-redup" style="line-height:1.8;padding-left:58px"><?= nl2br(e($utas['content'])) ?></div>
   </div>
 
   <div class="judul-bagian mb-14" style="margin-bottom:12px"><i class="ri-discuss-line" style="color:var(--brand)"></i> <?= count($balasan) ?> Balasan</div>
@@ -39,21 +39,21 @@ $judulMatkul = $mataKuliah['judul'] ?? 'Mata Kuliah';
   <?php else: ?>
     <div class="kartu" style="margin-bottom:16px">
       <?php foreach ($balasan as $b): ?>
-        <div class="item-balasan <?= $b['jawaban_terbaik']?'jawaban-terbaik':'' ?>">
+        <div class="item-balasan <?= $b['is_best_answer']?'jawaban-terbaik':'' ?>">
           <div class="avatar" style="flex-shrink:0"><?= e($b['avatar']??'?') ?></div>
           <div style="flex:1">
             <div class="baris-flex" style="gap:8px;margin-bottom:3px">
               <span class="nama-penulis"><?= e($b['nama_penulis']) ?></span>
               <span class="lencana lencana-<?= $b['peran_penulis']==='dosen'?'biru':'abu' ?>" style="font-size:10px"><?= $b['peran_penulis'] ?></span>
-              <?php if ($b['jawaban_terbaik']): ?><span class="lencana lencana-hijau" style="font-size:10px"><i class="ri-checkbox-circle-line"></i> Jawaban Terbaik</span><?php endif; ?>
+              <?php if ($b['is_best_answer']): ?><span class="lencana lencana-hijau" style="font-size:10px"><i class="ri-checkbox-circle-line"></i> Jawaban Terbaik</span><?php endif; ?>
             </div>
-            <div class="waktu-balasan"><?= formatTanggalJam($b['dibuat_pada']) ?></div>
-            <div class="isi-balasan"><?= nl2br(e($b['isi'])) ?></div>
-            <?php if (!$b['jawaban_terbaik'] && ($peran==='dosen'||$peran==='admin'||Autentikasi::id()===(int)$utas['id_pengguna'])): ?>
+            <div class="waktu-balasan"><?= formatTanggalJam($b['created_at']) ?></div>
+            <div class="isi-balasan"><?= nl2br(e($b['content'])) ?></div>
+            <?php if (!$b['is_best_answer'] && ($peran==='dosen'||$peran==='admin'||Autentikasi::id()===(int)$utas['user_id'])): ?>
               <form method="POST" action="index.php?halaman=tandai_terbaik" style="margin-top:8px">
                 <?= inputCsrf() ?>
-                <input type="hidden" name="id_balasan" value="<?= $b['id'] ?>">
-                <input type="hidden" name="id_utas" value="<?= $utas['id'] ?>">
+                <input type="hidden" name="reply_id" value="<?= $b['id'] ?>">
+                <input type="hidden" name="thread_id" value="<?= $utas['id'] ?>">
                 <button type="submit" class="tombol tombol-hantu tombol-kecil"><i class="ri-star-line"></i> Tandai Terbaik</button>
               </form>
             <?php endif; ?>
@@ -67,9 +67,9 @@ $judulMatkul = $mataKuliah['judul'] ?? 'Mata Kuliah';
     <div class="judul-bagian mb-14"><i class="ri-edit-line" style="color:var(--brand)"></i> Tulis Balasan</div>
     <form method="POST" action="index.php?halaman=balas_utas">
       <?= inputCsrf() ?>
-      <input type="hidden" name="id_utas" value="<?= $utas['id'] ?>">
+      <input type="hidden" name="thread_id" value="<?= $utas['id'] ?>">
       <div class="grup-form">
-        <textarea name="isi" class="area-form" rows="4" required
+        <textarea name="content" class="area-form" rows="4" required
                   placeholder="Tulis balasan Anda... (min. 3 karakter)"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end">

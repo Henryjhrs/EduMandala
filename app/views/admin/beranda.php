@@ -50,10 +50,10 @@ require __DIR__ . '/../shared/layout.php';
         <a href="index.php?halaman=detail_matkul&id=<?= $mk['id'] ?>"
            style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--batas)">
           <div>
-            <div class="teks-sangat-tebal teks-kecil"><?= e($mk['judul']) ?></div>
+            <div class="teks-sangat-tebal teks-kecil"><?= e($mk['title']) ?></div>
             <div class="teks-samar teks-xs"><?= e($mk['nama_dosen']) ?> · <?= $mk['jumlah_mahasiswa'] ?> mhs</div>
           </div>
-          <span class="lencana lencana-biru mono" style="font-size:10px"><?= e($mk['kode']) ?></span>
+          <span class="lencana lencana-biru mono" style="font-size:10px"><?= e($mk['code']) ?></span>
         </a>
       <?php endforeach; ?>
     <?php endif; ?>
@@ -68,26 +68,26 @@ require __DIR__ . '/../shared/layout.php';
       <div class="baris-flex" style="padding:8px 0;border-bottom:1px solid var(--batas)">
         <div class="avatar"><?= e($pg['avatar']) ?></div>
         <div style="flex:1;overflow:hidden">
-          <div class="teks-sangat-tebal teks-kecil truncate"><?= e($pg['nama']) ?></div>
-          <div class="teks-samar teks-xs"><?= e($pg['surel']) ?></div>
+          <div class="teks-sangat-tebal teks-kecil truncate"><?= e($pg['name']) ?></div>
+          <div class="teks-samar teks-xs"><?= e($pg['email']) ?></div>
         </div>
-        <span class="lencana lencana-<?= $pg['peran']==='admin'?'merah':($pg['peran']==='dosen'?'biru':'hijau') ?>">
-          <?= $pg['peran'] ?>
+        <span class="lencana lencana-<?= $pg['role']==='admin'?'merah':($pg['role']==='dosen'?'biru':'hijau') ?>">
+          <?= $pg['role'] ?>
         </span>
       </div>
     <?php endforeach; ?>
   </div>
 </div>
 
-<?php if (!empty($pengumuman)): ?>
+<?php if (!empty($announcements)): ?>
   <div class="kartu" style="margin-top:18px">
     <div class="judul-bagian mb-14" style="margin-bottom:10px"><i class="ri-megaphone-line" style="color:var(--brand)"></i> Pengumuman Global</div>
-    <?php foreach ($pengumuman as $pg): ?>
+    <?php foreach ($announcements as $pg): ?>
       <div class="pesan pesan-info" style="margin-bottom:8px">
         <div>
-          <strong><?= e($pg['judul']) ?></strong>
-          <div class="teks-xs" style="margin-top:3px"><?= e($pg['isi']) ?></div>
-          <div class="teks-xs teks-samar" style="margin-top:4px"><?= e($pg['nama_pembuat']) ?> · <?= formatTanggal($pg['dibuat_pada']) ?></div>
+          <strong><?= e($pg['title']) ?></strong>
+          <div class="teks-xs" style="margin-top:3px"><?= e($pg['content']) ?></div>
+          <div class="teks-xs teks-samar" style="margin-top:4px"><?= e($pg['nama_pembuat']) ?> · <?= formatTanggal($pg['created_at']) ?></div>
         </div>
       </div>
     <?php endforeach; ?>

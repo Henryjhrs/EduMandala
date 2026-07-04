@@ -8,44 +8,44 @@ class ModelMataKuliah
     public static function ambilSemua(): array
     {
         return BasisData::ambilSemua(
-            'SELECT mk.*, p.nama AS nama_dosen,
-             (SELECT COUNT(*) FROM pendaftaran WHERE id_mata_kuliah=mk.id) AS jumlah_mahasiswa
-             FROM mata_kuliah mk JOIN pengguna p ON mk.id_dosen=p.id ORDER BY mk.judul'
+            'SELECT c.*, u.name AS nama_dosen,
+             (SELECT COUNT(*) FROM enrollments WHERE course_id=c.id) AS jumlah_mahasiswa
+             FROM courses c JOIN users u ON c.dosen_id=u.id ORDER BY c.title'
         );
     }
 
     public static function ambilBerdasarkanId(int $id): ?array
     {
         return BasisData::ambilSatu(
-            'SELECT mk.*, p.nama AS nama_dosen, p.avatar AS avatar_dosen
-             FROM mata_kuliah mk JOIN pengguna p ON mk.id_dosen=p.id WHERE mk.id=?', [$id]
+            'SELECT c.*, u.name AS nama_dosen, u.avatar AS avatar_dosen
+             FROM courses c JOIN users u ON c.dosen_id=u.id WHERE c.id=?', [$id]
         );
     }
 
     public static function ambilBerdasarkanDosen(int $idDosen): array
     {
         return BasisData::ambilSemua(
-            'SELECT mk.*,
-             (SELECT COUNT(*) FROM pendaftaran WHERE id_mata_kuliah=mk.id) AS jumlah_mahasiswa
-             FROM mata_kuliah mk WHERE mk.id_dosen=? ORDER BY mk.judul', [$idDosen]
+            'SELECT c.*,
+             (SELECT COUNT(*) FROM enrollments WHERE course_id=c.id) AS jumlah_mahasiswa
+             FROM courses c WHERE c.dosen_id=? ORDER BY c.title', [$idDosen]
         );
     }
 
     public static function ambilBerdasarkanMahasiswa(int $idPengguna): array
     {
         return BasisData::ambilSemua(
-            'SELECT mk.*, p.nama AS nama_dosen
-             FROM mata_kuliah mk
-             JOIN pendaftaran pd ON mk.id=pd.id_mata_kuliah
-             JOIN pengguna p ON mk.id_dosen=p.id
-             WHERE pd.id_pengguna=? ORDER BY mk.judul', [$idPengguna]
+            'SELECT c.*, u.name AS nama_dosen
+             FROM courses c
+             JOIN enrollments e ON c.id=e.course_id
+             JOIN users u ON c.dosen_id=u.id
+             WHERE e.user_id=? ORDER BY c.title', [$idPengguna]
         );
     }
 
     public static function sudahTerdaftar(int $idMataKuliah, int $idPengguna): bool
     {
         return BasisData::ambilSatu(
-            'SELECT id FROM pendaftaran WHERE id_mata_kuliah=? AND id_pengguna=?',
+            'SELECT id FROM enrollments WHERE course_id=? AND user_id=?',
             [$idMataKuliah, $idPengguna]
         ) !== null;
     }
@@ -53,39 +53,39 @@ class ModelMataKuliah
     public static function ambilDaftarMahasiswa(int $idMataKuliah): array
     {
         return BasisData::ambilSemua(
-            'SELECT p.id,p.nama,p.surel,p.avatar,p.nomor_id,pd.didaftarkan_pada
-             FROM pengguna p JOIN pendaftaran pd ON p.id=pd.id_pengguna
-             WHERE pd.id_mata_kuliah=? ORDER BY p.nama', [$idMataKuliah]
+            'SELECT u.id,u.name,u.email,u.avatar,u.identifier,e.enrolled_at
+             FROM users u JOIN enrollments e ON u.id=e.user_id
+             WHERE e.course_id=? ORDER BY u.name', [$idMataKuliah]
         );
     }
 
     public static function buat(array $data): int
     {
         return BasisData::jalankan(
-            'INSERT INTO mata_kuliah (kode,judul,deskripsi,kategori,sks,semester,id_dosen) VALUES (?,?,?,?,?,?,?)',
-            [strtoupper(trim($data['kode'])), trim($data['judul']), trim($data['deskripsi']??''),
-             trim($data['kategori']??''), (int)$data['sks'], trim($data['semester']??''), (int)$data['id_dosen']]
+            'INSERT INTO courses (code,title,description,category,credits,semester,dosen_id) VALUES (?,?,?,?,?,?,?)',
+            [strtoupper(trim($data['code'])), trim($data['title']), trim($data['description']??''),
+             trim($data['category']??''), (int)$data['credits'], trim($data['semester']??''), (int)$data['dosen_id']]
         );
     }
 
     public static function perbarui(int $id, array $data): void
     {
         BasisData::jalankan(
-            'UPDATE mata_kuliah SET kode=?,judul=?,deskripsi=?,kategori=?,sks=?,semester=?,id_dosen=? WHERE id=?',
-            [strtoupper(trim($data['kode'])), trim($data['judul']), trim($data['deskripsi']??''),
-             trim($data['kategori']??''), (int)$data['sks'], trim($data['semester']??''), (int)$data['id_dosen'], $id]
+            'UPDATE courses SET code=?,title=?,description=?,category=?,credits=?,semester=?,dosen_id=? WHERE id=?',
+            [strtoupper(trim($data['code'])), trim($data['title']), trim($data['description']??''),
+             trim($data['category']??''), (int)$data['credits'], trim($data['semester']??''), (int)$data['dosen_id'], $id]
         );
     }
 
     public static function hapus(int $id): void
     {
-        BasisData::jalankan('DELETE FROM mata_kuliah WHERE id=?', [$id]);
+        BasisData::jalankan('DELETE FROM courses WHERE id=?', [$id]);
     }
 
     public static function daftarkan(int $idMataKuliah, int $idPengguna): void
     {
         BasisData::jalankan(
-            'INSERT IGNORE INTO pendaftaran (id_mata_kuliah,id_pengguna) VALUES (?,?)',
+            'INSERT IGNORE INTO enrollments (course_id,user_id) VALUES (?,?)',
             [$idMataKuliah, $idPengguna]
         );
     }
@@ -93,7 +93,7 @@ class ModelMataKuliah
     public static function batalDaftar(int $idMataKuliah, int $idPengguna): void
     {
         BasisData::jalankan(
-            'DELETE FROM pendaftaran WHERE id_mata_kuliah=? AND id_pengguna=?',
+            'DELETE FROM enrollments WHERE course_id=? AND user_id=?',
             [$idMataKuliah, $idPengguna]
         );
     }
@@ -101,14 +101,14 @@ class ModelMataKuliah
     public static function ambilIdMataKuliahMahasiswa(int $idPengguna): array
     {
         $rows = BasisData::ambilSemua(
-            'SELECT id_mata_kuliah FROM pendaftaran WHERE id_pengguna=?', [$idPengguna]
+            'SELECT course_id FROM enrollments WHERE user_id=?', [$idPengguna]
         );
-        return array_column($rows, 'id_mata_kuliah');
+        return array_column($rows, 'course_id');
     }
 
     public static function hitung(): int
     {
-        $baris = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM mata_kuliah');
+        $baris = BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM courses');
         return (int)($baris['jml'] ?? 0);
     }
 }

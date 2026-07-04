@@ -1,11 +1,11 @@
 <?php
 // app/tampilan/admin/edit_mata_kuliah.php
 $judulHalaman = 'Ubah Mata Kuliah';
-$halamanAktif = 'mata_kuliah';
+$halamanAktif = 'courses';
 require __DIR__ . '/../shared/layout.php';
 ?>
 <div class="remah-roti">
-  <a href="index.php?halaman=mata_kuliah">Mata Kuliah</a><span>›</span><span>Ubah</span>
+  <a href="index.php?halaman=courses">Mata Kuliah</a><span>›</span><span>Ubah</span>
 </div>
 <div class="kepala-halaman"><div class="judul-halaman">✏️ Ubah Mata Kuliah</div></div>
 
@@ -21,31 +21,31 @@ require __DIR__ . '/../shared/layout.php';
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Kode Mata Kuliah</label>
-          <input type="text" name="kode" class="masukan-form mono" required
-                 placeholder="TI301" value="<?= e($lama['kode'] ?? '') ?>">
+          <input type="text" name="code" class="masukan-form mono" required
+                 placeholder="TI301" value="<?= e($lama['code'] ?? '') ?>">
           <div class="bantuan-form">Huruf kapital dan angka, 2–10 karakter (contoh: TI301)</div>
         </div>
         <div class="grup-form">
           <label class="label-form">SKS</label>
-          <input type="number" name="sks" class="masukan-form" required
-                 min="1" max="6" value="<?= e($lama['sks'] ?? 3) ?>">
+          <input type="number" name="credits" class="masukan-form" required
+                 min="1" max="6" value="<?= e($lama['credits'] ?? 3) ?>">
         </div>
       </div>
       <div class="grup-form">
         <label class="label-form">Nama Mata Kuliah</label>
-        <input type="text" name="judul" class="masukan-form" required
-               placeholder="Pemrograman Web" value="<?= e($lama['judul'] ?? '') ?>">
+        <input type="text" name="title" class="masukan-form" required
+               placeholder="Pemrograman Web" value="<?= e($lama['title'] ?? '') ?>">
       </div>
       <div class="grup-form">
         <label class="label-form">Deskripsi</label>
-        <textarea name="deskripsi" class="area-form"
-                  placeholder="Deskripsi singkat mata kuliah..."><?= e($lama['deskripsi'] ?? '') ?></textarea>
+        <textarea name="description" class="area-form"
+                  placeholder="Deskripsi singkat mata kuliah..."><?= e($lama['description'] ?? '') ?></textarea>
       </div>
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Kategori / Jurusan</label>
-          <input type="text" name="kategori" class="masukan-form"
-                 placeholder="Teknik Informatika" value="<?= e($lama['kategori'] ?? '') ?>">
+          <input type="text" name="category" class="masukan-form"
+                 placeholder="Teknik Informatika" value="<?= e($lama['category'] ?? '') ?>">
         </div>
         <div class="grup-form">
           <label class="label-form">Semester</label>
@@ -55,17 +55,17 @@ require __DIR__ . '/../shared/layout.php';
       </div>
       <div class="grup-form">
         <label class="label-form">Dosen Pengampu</label>
-        <select name="id_dosen" class="pilihan-form" required>
+        <select name="dosen_id" class="pilihan-form" required>
           <option value="">— Pilih Dosen —</option>
           <?php foreach ($dosens as $d): ?>
-            <option value="<?= $d['id'] ?>" <?= ($lama['id_dosen']??'')==$d['id']?'selected':'' ?>>
-              <?= e($d['nama']) ?> (<?= e($d['nomor_id'] ?? '') ?>)
+            <option value="<?= $d['id'] ?>" <?= ($lama['dosen_id']??'')==$d['id']?'selected':'' ?>>
+              <?= e($d['name']) ?> (<?= e($d['identifier'] ?? '') ?>)
             </option>
           <?php endforeach; ?>
         </select>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-        <a href="index.php?halaman=mata_kuliah" class="tombol tombol-sekunder">Batal</a>
+        <a href="index.php?halaman=courses" class="tombol tombol-sekunder">Batal</a>
         <button type="submit" class="tombol tombol-utama"><i class="ri-save-line"></i> Simpan Perubahan</button>
       </div>
     </form>

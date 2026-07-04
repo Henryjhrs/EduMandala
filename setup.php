@@ -3,7 +3,7 @@
 // Jalankan: php setup.php
 // Script ini akan:
 // 1. Re-hash semua sandi dengan bcrypt (penting jika database masih PLACEHOLDER)
-// 2. Isi data demo (mata kuliah, pendaftaran, acara, pengumuman)
+// 2. Isi data demo (mata kuliah, enrollments, acara, announcements)
 
 declare(strict_types=1);
 require_once __DIR__ . '/core/Konfigurasi.php';
@@ -23,9 +23,9 @@ try {
     die("❌ Koneksi gagal: " . $e->getMessage() . "\nPeriksa pengaturan .env\n");
 }
 
-$jmlPg = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM pengguna')['jml'] ?? 0);
-if ($jmlPg === 0) die("❌ Tabel pengguna kosong. Import database.sql terlebih dahulu.\n");
-echo "✅ {$jmlPg} pengguna ditemukan.\n\n";
+$jmlPg = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM users')['jml'] ?? 0);
+if ($jmlPg === 0) die("❌ Tabel users kosong. Import database.sql terlebih dahulu.\n");
+echo "✅ {$jmlPg} users ditemukan.\n\n";
 
 // ── Hash ulang semua sandi ─────────────────────────────────────
 echo "--- Re-hash Sandi ---\n";
@@ -39,17 +39,17 @@ $daftarSandi = [
 ];
 foreach ($daftarSandi as $surel => $sandi) {
     $hash = Autentikasi::hashSandi($sandi);
-    $baris = BasisData::jalankan('UPDATE pengguna SET sandi=? WHERE surel=?', [$hash, $surel]);
+    $baris = BasisData::jalankan('UPDATE users SET password=? WHERE email=?', [$hash, $surel]);
     if ($baris > 0) echo "  ✅ {$surel} → di-hash\n";
     else            echo "  ⚠️  {$surel} → tidak ditemukan\n";
 }
 
 // ── Mata Kuliah ───────────────────────────────────────────────
 echo "\n--- Mata Kuliah ---\n";
-$jmlMk = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM mata_kuliah')['jml'] ?? 0);
+$jmlMk = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM courses')['jml'] ?? 0);
 if ($jmlMk === 0) {
-    $idBudi = BasisData::ambilSatu("SELECT id FROM pengguna WHERE surel='budi@edumandala.id'")['id'] ?? null;
-    $idSiti = BasisData::ambilSatu("SELECT id FROM pengguna WHERE surel='siti@edumandala.id'")['id'] ?? null;
+    $idBudi = BasisData::ambilSatu("SELECT id FROM users WHERE email='budi@edumandala.id'")['id'] ?? null;
+    $idSiti = BasisData::ambilSatu("SELECT id FROM users WHERE email='siti@edumandala.id'")['id'] ?? null;
     if ($idBudi && $idSiti) {
         $mk = [
             [$idBudi, 'TI301', 'Pemrograman Web',  'Mempelajari HTML, CSS, JavaScript, PHP dan framework modern.', 'Teknik Informatika', 3, 'Ganjil 2024/2025'],
@@ -59,51 +59,51 @@ if ($jmlMk === 0) {
         ];
         foreach ($mk as $m) {
             BasisData::jalankan(
-                'INSERT INTO mata_kuliah (id_dosen,kode,judul,deskripsi,kategori,sks,semester) VALUES (?,?,?,?,?,?,?)', $m
+                'INSERT INTO courses (dosen_id,code,title,description,category,credits,semester) VALUES (?,?,?,?,?,?,?)', $m
             );
         }
         echo "  ✅ " . count($mk) . " mata kuliah dibuat.\n";
 
-        $mhsList  = BasisData::ambilSemua("SELECT id FROM pengguna WHERE peran='mahasiswa'");
-        $mkList   = BasisData::ambilSemua('SELECT id FROM mata_kuliah');
+        $mhsList  = BasisData::ambilSemua("SELECT id FROM users WHERE role='mahasiswa'");
+        $mkList   = BasisData::ambilSemua('SELECT id FROM courses');
         foreach ($mhsList as $mhs)
             foreach ($mkList as $m)
-                BasisData::jalankan('INSERT IGNORE INTO pendaftaran (id_mata_kuliah,id_pengguna) VALUES (?,?)', [$m['id'], $mhs['id']]);
-        echo "  ✅ " . (count($mhsList) * count($mkList)) . " pendaftaran mahasiswa dibuat.\n";
+                BasisData::jalankan('INSERT IGNORE INTO enrollments (course_id,user_id) VALUES (?,?)', [$m['id'], $mhs['id']]);
+        echo "  ✅ " . (count($mhsList) * count($mkList)) . " enrollments mahasiswa dibuat.\n";
     }
 } else echo "  ℹ️  Sudah ada {$jmlMk} mata kuliah, dilewati.\n";
 
 // ── Acara Kalender ────────────────────────────────────────────
 echo "\n--- Acara Kalender ---\n";
-$jmlAcara = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM acara_kalender')['jml'] ?? 0);
+$jmlAcara = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM calendar_events')['jml'] ?? 0);
 if ($jmlAcara === 0) {
-    $idAdmin = BasisData::ambilSatu("SELECT id FROM pengguna WHERE peran='admin'")['id'] ?? null;
+    $idAdmin = BasisData::ambilSatu("SELECT id FROM users WHERE role='admin'")['id'] ?? null;
     if ($idAdmin) {
         $acara = [
-            [$idAdmin, 'Ujian Tengah Semester', 'UTS Ganjil 2024/2025',                   'ujian', '2024-11-04', '2024-11-08', '#f05050'],
-            [$idAdmin, 'Libur Hari Pahlawan',   'Libur nasional 10 November',              'libur', '2024-11-10', null,         '#12dda0'],
-            [$idAdmin, 'Ujian Akhir Semester',  'UAS Ganjil 2024/2025',                   'ujian', '2025-01-06', '2025-01-10', '#f05050'],
-            [$idAdmin, 'Wisuda 2024',            'Upacara wisuda sarjana dan pascasarjana', 'acara', '2025-02-15', null,         '#4f8ef0'],
+            [$idAdmin, 'Ujian Tengah Semester', 'UTS Ganjil 2024/2025',                   'exam', '2024-11-04', '2024-11-08', '#f05050'],
+            [$idAdmin, 'Libur Hari Pahlawan',   'Libur nasional 10 November',              'holiday', '2024-11-10', null,         '#12dda0'],
+            [$idAdmin, 'Ujian Akhir Semester',  'UAS Ganjil 2024/2025',                   'exam', '2025-01-06', '2025-01-10', '#f05050'],
+            [$idAdmin, 'Wisuda 2024',            'Upacara wisuda sarjana dan pascasarjana', 'event', '2025-02-15', null,         '#4f8ef0'],
         ];
         foreach ($acara as $a)
-            BasisData::jalankan('INSERT INTO acara_kalender (dibuat_oleh,judul,deskripsi,jenis,tanggal_mulai,tanggal_selesai,warna) VALUES (?,?,?,?,?,?,?)', $a);
+            BasisData::jalankan('INSERT INTO calendar_events (created_by,title,description,event_type,start_date,end_date,color) VALUES (?,?,?,?,?,?,?)', $a);
         echo "  ✅ " . count($acara) . " acara dibuat.\n";
     }
 } else echo "  ℹ️  Sudah ada {$jmlAcara} acara, dilewati.\n";
 
 // ── Pengumuman ────────────────────────────────────────────────
 echo "\n--- Pengumuman ---\n";
-$jmlPng = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM pengumuman')['jml'] ?? 0);
+$jmlPng = (int)(BasisData::ambilSatu('SELECT COUNT(*) AS jml FROM announcements')['jml'] ?? 0);
 if ($jmlPng === 0) {
-    $idAdmin = BasisData::ambilSatu("SELECT id FROM pengguna WHERE peran='admin'")['id'] ?? null;
+    $idAdmin = BasisData::ambilSatu("SELECT id FROM users WHERE role='admin'")['id'] ?? null;
     if ($idAdmin) {
-        BasisData::jalankan('INSERT INTO pengumuman (judul,isi,global,dibuat_oleh) VALUES (?,?,1,?)',
+        BasisData::jalankan('INSERT INTO announcements (title,content,is_global,created_by) VALUES (?,?,1,?)',
             ['Selamat Datang di EduMandala', 'Platform e-learning siap digunakan. Silakan eksplorasi semua fitur yang tersedia.', $idAdmin]);
-        BasisData::jalankan('INSERT INTO pengumuman (judul,isi,global,dibuat_oleh) VALUES (?,?,1,?)',
+        BasisData::jalankan('INSERT INTO announcements (title,content,is_global,created_by) VALUES (?,?,1,?)',
             ['Jadwal UTS Semester Ganjil', 'UTS dilaksanakan 4–8 November 2024. Harap persiapkan diri dengan baik.', $idAdmin]);
-        echo "  ✅ 2 pengumuman global dibuat.\n";
+        echo "  ✅ 2 announcements global dibuat.\n";
     }
-} else echo "  ℹ️  Sudah ada {$jmlPng} pengumuman, dilewati.\n";
+} else echo "  ℹ️  Sudah ada {$jmlPng} announcements, dilewati.\n";
 
 echo "\n=== Setup Selesai! ===\n";
 echo "\nAkun login:\n";

@@ -13,7 +13,7 @@ class ControllerAdmin
     public static function daftarPengguna(): void
     {
         Autentikasi::wajib('admin');
-        $pengguna = ModelPengguna::ambilSemua();
+        $users = ModelPengguna::ambilSemua();
         $kilat    = ambilPesanKilat();
         require __DIR__ . '/../views/admin/daftar_pengguna.php';
     }
@@ -27,12 +27,12 @@ class ControllerAdmin
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cekCsrf();
             $lama = $_POST;
-            $nama      = trim($_POST['nama']     ?? '');
-            $surel     = strtolower(trim($_POST['surel']  ?? ''));
-            $sandi     = $_POST['sandi']          ?? '';
+            $nama      = trim($_POST['name']     ?? '');
+            $surel     = strtolower(trim($_POST['email']  ?? ''));
+            $sandi     = $_POST['password']          ?? '';
             $konfirmasi = $_POST['konfirmasi_sandi']    ?? '';
-            $peran     = $_POST['peran']          ?? '';
-            $nomorId   = trim($_POST['nomor_id']  ?? '');
+            $peran     = $_POST['role']          ?? '';
+            $nomorId   = trim($_POST['identifier']  ?? '');
 
             if (!$nama)                                        $galat[] = 'Nama lengkap wajib diisi.';
             elseif (mb_strlen($nama) < 3)                      $galat[] = 'Nama minimal 3 karakter.';
@@ -45,7 +45,7 @@ class ControllerAdmin
             if (!in_array($peran, ['admin','dosen','mahasiswa'], true)) $galat[] = 'Peran wajib dipilih.';
 
             if (empty($galat)) {
-                ModelPengguna::buat(['nama'=>$nama,'surel'=>$surel,'sandi'=>$sandi,'peran'=>$peran,'nomor_id'=>$nomorId?:null]);
+                ModelPengguna::buat(['name'=>$nama,'email'=>$surel,'password'=>$sandi,'role'=>$peran,'identifier'=>$nomorId?:null]);
                 pesanKilat('Pengguna berhasil ditambahkan.');
                 alihkan('index.php?halaman=daftar_pengguna');
             }
@@ -57,25 +57,25 @@ class ControllerAdmin
     {
         Autentikasi::wajib('admin');
         $id       = (int)($_GET['id'] ?? 0);
-        $pengguna = ModelPengguna::cariBerdasarkanId($id);
-        if (!$pengguna) { pesanKilat('Pengguna tidak ditemukan.','bahaya'); alihkan('index.php?halaman=daftar_pengguna'); }
+        $users = ModelPengguna::cariBerdasarkanId($id);
+        if (!$users) { pesanKilat('Pengguna tidak ditemukan.','bahaya'); alihkan('index.php?halaman=daftar_pengguna'); }
 
         $galat = [];
-        $lama  = $pengguna;
+        $lama  = $users;
 
         // Siapkan data matkul untuk mahasiswa
         $semuaMatkul  = ModelMataKuliah::ambilSemua();
-        $terdaftarIds = ($pengguna['peran'] === 'mahasiswa')
+        $terdaftarIds = ($users['role'] === 'mahasiswa')
             ? ModelMataKuliah::ambilIdMataKuliahMahasiswa($id)
             : [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cekCsrf();
             $lama = $_POST;
-            $nama      = trim($_POST['nama']     ?? '');
-            $surel     = strtolower(trim($_POST['surel']  ?? ''));
-            $peran     = $_POST['peran']          ?? '';
-            $nomorId   = trim($_POST['nomor_id']  ?? '');
+            $nama      = trim($_POST['name']     ?? '');
+            $surel     = strtolower(trim($_POST['email']  ?? ''));
+            $peran     = $_POST['role']          ?? '';
+            $nomorId   = trim($_POST['identifier']  ?? '');
             $sandiBar  = $_POST['sandi_baru']     ?? '';
             $konfirmasi = $_POST['konfirmasi_sandi']    ?? '';
 
@@ -91,10 +91,10 @@ class ControllerAdmin
             }
 
             if (empty($galat)) {
-                ModelPengguna::perbarui($id, ['nama'=>$nama,'surel'=>$surel,'peran'=>$peran,'nomor_id'=>$nomorId?:null]);
+                ModelPengguna::perbarui($id, ['name'=>$nama,'email'=>$surel,'role'=>$peran,'identifier'=>$nomorId?:null]);
                 if ($sandiBar !== '') ModelPengguna::perbaruiSandi($id, $sandiBar);
 
-                // Simpan pendaftaran matkul jika mahasiswa
+                // Simpan enrollments matkul jika mahasiswa
                 if ($peran === 'mahasiswa') {
                     $dipilih = array_map('intval', $_POST['matkul'] ?? []);
                     foreach ($semuaMatkul as $mk) {
@@ -107,7 +107,7 @@ class ControllerAdmin
                     }
                 }
 
-                pesanKilat('Data pengguna berhasil diperbarui.');
+                pesanKilat('Data users berhasil diperbarui.');
                 alihkan('index.php?halaman=daftar_pengguna');
             }
 
@@ -128,7 +128,7 @@ class ControllerAdmin
         $pg = ModelPengguna::cariBerdasarkanId($id);
         if (!$pg) { pesanKilat('Pengguna tidak ditemukan.','bahaya'); alihkan('index.php?halaman=daftar_pengguna'); }
         ModelPengguna::hapus($id);
-        pesanKilat("Pengguna \"{$pg['nama']}\" berhasil dihapus.");
+        pesanKilat("Pengguna \"{$pg['name']}\" berhasil dihapus.");
         alihkan('index.php?halaman=daftar_pengguna');
     }
 
@@ -143,10 +143,10 @@ class ControllerAdmin
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cekCsrf();
             $lama    = $_POST;
-            $kode    = strtoupper(trim($_POST['kode']    ?? ''));
-            $judul   = trim($_POST['judul']   ?? '');
-            $idDosen = (int)($_POST['id_dosen'] ?? 0);
-            $sks     = (int)($_POST['sks']     ?? 0);
+            $kode    = strtoupper(trim($_POST['code']    ?? ''));
+            $judul   = trim($_POST['title']   ?? '');
+            $idDosen = (int)($_POST['dosen_id'] ?? 0);
+            $sks     = (int)($_POST['credits']     ?? 0);
 
             if (!$kode)                                              $galat[] = 'Kode mata kuliah wajib diisi.';
             elseif (!preg_match('/^[A-Z0-9\-\.]{2,10}$/', $kode))   $galat[] = 'Kode hanya huruf kapital, angka, strip, atau titik (2–10 karakter).';
@@ -155,19 +155,19 @@ class ControllerAdmin
             if (!$idDosen)                                           $galat[] = 'Dosen pengampu wajib dipilih.';
             if ($sks < 1 || $sks > 6)                               $galat[] = 'SKS harus antara 1 sampai 6.';
 
-            // Cek duplikat kode sebelum INSERT untuk error yang ramah pengguna
-            if (empty($galat) && BasisData::ambilSatu('SELECT id FROM mata_kuliah WHERE kode=?', [$kode])) {
+            // Cek duplikat kode sebelum INSERT untuk error yang ramah users
+            if (empty($galat) && BasisData::ambilSatu('SELECT id FROM courses WHERE kode=?', [$kode])) {
                 $galat[] = 'Kode mata kuliah "' . $kode . '" sudah digunakan. Gunakan kode lain.';
             }
 
             if (empty($galat)) {
                 ModelMataKuliah::buat([
-                    'kode'=>$kode,'judul'=>$judul,'deskripsi'=>trim($_POST['deskripsi']??''),
-                    'kategori'=>trim($_POST['kategori']??''),'sks'=>$sks,
-                    'semester'=>trim($_POST['semester']??''),'id_dosen'=>$idDosen,
+                    'code'=>$kode,'title'=>$judul,'description'=>trim($_POST['description']??''),
+                    'category'=>trim($_POST['category']??''),'credits'=>$sks,
+                    'semester'=>trim($_POST['semester']??''),'dosen_id'=>$idDosen,
                 ]);
                 pesanKilat('Mata kuliah berhasil ditambahkan.');
-                alihkan('index.php?halaman=mata_kuliah');
+                alihkan('index.php?halaman=courses');
             }
         }
         require __DIR__ . '/../views/admin/buat_mata_kuliah.php';
@@ -178,7 +178,7 @@ class ControllerAdmin
         Autentikasi::wajib('admin');
         $id  = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $mk  = ModelMataKuliah::ambilBerdasarkanId($id);
-        if (!$mk) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=mata_kuliah'); }
+        if (!$mk) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=courses'); }
 
         $galat  = [];
         $lama   = [];
@@ -187,10 +187,10 @@ class ControllerAdmin
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cekCsrf();
             $lama    = $_POST;
-            $kode    = strtoupper(trim($_POST['kode']    ?? ''));
-            $judul   = trim($_POST['judul']   ?? '');
-            $idDosen = (int)($_POST['id_dosen'] ?? 0);
-            $sks     = (int)($_POST['sks']     ?? 0);
+            $kode    = strtoupper(trim($_POST['code']    ?? ''));
+            $judul   = trim($_POST['title']   ?? '');
+            $idDosen = (int)($_POST['dosen_id'] ?? 0);
+            $sks     = (int)($_POST['credits']     ?? 0);
 
             if (!$kode)                                              $galat[] = 'Kode mata kuliah wajib diisi.';
             elseif (!preg_match('/^[A-Z0-9\-\.]{2,10}$/', $kode))   $galat[] = 'Kode hanya huruf kapital, angka, strip, atau titik (2–10 karakter).';
@@ -201,18 +201,18 @@ class ControllerAdmin
 
             // Cek duplikat kode (selain mata kuliah ini sendiri)
             if (empty($galat)) {
-                $dup = BasisData::ambilSatu('SELECT id FROM mata_kuliah WHERE kode=? AND id<>?', [$kode, $id]);
+                $dup = BasisData::ambilSatu('SELECT id FROM courses WHERE kode=? AND id<>?', [$kode, $id]);
                 if ($dup) $galat[] = 'Kode mata kuliah "' . $kode . '" sudah digunakan. Gunakan kode lain.';
             }
 
             if (empty($galat)) {
                 ModelMataKuliah::perbarui($id, [
-                    'kode'=>$kode,'judul'=>$judul,'deskripsi'=>trim($_POST['deskripsi']??''),
-                    'kategori'=>trim($_POST['kategori']??''),'sks'=>$sks,
-                    'semester'=>trim($_POST['semester']??''),'id_dosen'=>$idDosen,
+                    'code'=>$kode,'title'=>$judul,'description'=>trim($_POST['description']??''),
+                    'category'=>trim($_POST['category']??''),'credits'=>$sks,
+                    'semester'=>trim($_POST['semester']??''),'dosen_id'=>$idDosen,
                 ]);
                 pesanKilat('Mata kuliah berhasil diperbarui.');
-                alihkan('index.php?halaman=mata_kuliah');
+                alihkan('index.php?halaman=courses');
             }
         }
         if (empty($lama)) $lama = $mk;
@@ -222,53 +222,53 @@ class ControllerAdmin
     public static function hapusMataKuliah(): void
     {
         Autentikasi::wajib('admin');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=courses');
         cekCsrf();
         $id = (int)($_POST['id'] ?? 0);
         $mk = ModelMataKuliah::ambilBerdasarkanId($id);
-        if (!$mk) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=mata_kuliah'); }
+        if (!$mk) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=courses'); }
         ModelMataKuliah::hapus($id);
-        pesanKilat("Mata kuliah \"{$mk['judul']}\" berhasil dihapus.");
-        alihkan('index.php?halaman=mata_kuliah');
+        pesanKilat("Mata kuliah \"{$mk['title']}\" berhasil dihapus.");
+        alihkan('index.php?halaman=courses');
     }
 
     // ── Pengumuman ────────────────────────────────────────────
-    public static function pengumuman(): void
+    public static function announcements(): void
     {
         Autentikasi::wajib('admin');
         $galat = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             cekCsrf();
-            $judul = trim($_POST['judul'] ?? '');
-            $isi   = trim($_POST['isi']   ?? '');
+            $judul = trim($_POST['title'] ?? '');
+            $isi   = trim($_POST['content']   ?? '');
             if (!$judul) $galat[] = 'Judul wajib diisi.';
             if (!$isi)   $galat[] = 'Isi pengumuman wajib diisi.';
 
             if (empty($galat)) {
-                ModelPengumuman::buat(['judul'=>$judul,'isi'=>$isi,'global'=>1,'dibuat_oleh'=>Autentikasi::id()]);
-                alihkan('index.php?halaman=pengumuman');
+                ModelPengumuman::buat(['title'=>$judul,'content'=>$isi,'is_global'=>1,'created_by'=>Autentikasi::id()]);
+                alihkan('index.php?halaman=announcements');
             }
         }
-        $pengumuman = ModelPengumuman::ambilGlobal();
+        $announcements = ModelPengumuman::ambilGlobal();
         require __DIR__ . '/../views/admin/pengumuman.php';
     }
 
     public static function hapusPengumuman(): void
     {
         Autentikasi::wajib('admin');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=pengumuman');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=announcements');
         cekCsrf();
         ModelPengumuman::hapus((int)($_POST['id'] ?? 0));
-        alihkan('index.php?halaman=pengumuman');
+        alihkan('index.php?halaman=announcements');
     }
 
     public static function kelolaPendaftaran(): void
     {
         Autentikasi::hanya('admin');
         $idPengguna = (int)($_GET['id'] ?? 0);
-        $pengguna   = ModelPengguna::ambilBerdasarkanId($idPengguna);
-        if (!$pengguna || $pengguna['peran'] !== 'mahasiswa') {
+        $users   = ModelPengguna::ambilBerdasarkanId($idPengguna);
+        if (!$users || $users['role'] !== 'mahasiswa') {
             pesanKilat('Pengguna tidak ditemukan atau bukan mahasiswa.', 'bahaya');
             alihkan('index.php?halaman=daftar_pengguna');
         }

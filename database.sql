@@ -1,7 +1,6 @@
 -- ============================================================
--- EduMandala — Skema Basis Data
--- Semua nama tabel, kolom, nilai ENUM = Bahasa Indonesia
--- Sandi sudah di-hash dengan bcrypt cost-12
+-- EduMandala — Database Schema (English names, per SKPL)
+-- Password hashed with bcrypt cost-12
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS edumandala_db
@@ -10,216 +9,215 @@ CREATE DATABASE IF NOT EXISTS edumandala_db
 USE edumandala_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS pemberitahuan, jawaban_percobaan, percobaan_kuis,
-  soal_kuis, kuis, balasan_forum, utas_forum, pengumpulan,
-  tugas, materi, pendaftaran, mata_kuliah, acara_kalender,
-  pengumuman, pengguna;
+DROP TABLE IF EXISTS notifications, quiz_attempt_answers, quiz_attempts,
+  quiz_questions, quizzes, forum_replies, forum_threads, submissions,
+  assignments, materials, enrollments, courses, calendar_events,
+  announcements, users;
 SET FOREIGN_KEY_CHECKS = 1;
 
-CREATE TABLE pengguna (
+CREATE TABLE users (
     id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    nama        VARCHAR(120)  NOT NULL,
-    surel       VARCHAR(120)  UNIQUE NOT NULL,
-    sandi       VARCHAR(255)  NOT NULL COMMENT 'hash bcrypt',
-    peran       ENUM('admin','dosen','mahasiswa') NOT NULL,
+    name        VARCHAR(120)  NOT NULL,
+    email       VARCHAR(120)  UNIQUE NOT NULL,
+    password    VARCHAR(255)  NOT NULL COMMENT 'bcrypt hash',
+    role        ENUM('admin','dosen','mahasiswa') NOT NULL,
     avatar      VARCHAR(10)   NOT NULL DEFAULT '??',
-    nomor_id    VARCHAR(30)   COMMENT 'NIP untuk dosen, NIM untuk mahasiswa',
+    identifier  VARCHAR(30)   COMMENT 'NIP for lecturer, NIM for student',
     bio         TEXT,
-    dibuat_pada DATETIME      DEFAULT CURRENT_TIMESTAMP,
-    diubah_pada DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
-CREATE TABLE mata_kuliah (
+CREATE TABLE courses (
     id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    kode        VARCHAR(20)  UNIQUE NOT NULL,
-    judul       VARCHAR(150) NOT NULL,
-    deskripsi   TEXT,
-    kategori    VARCHAR(80),
-    sks         TINYINT      DEFAULT 3,
+    code        VARCHAR(20)  UNIQUE NOT NULL,
+    title       VARCHAR(150) NOT NULL,
+    description TEXT,
+    category    VARCHAR(80),
+    credits     TINYINT      DEFAULT 3,
     semester    VARCHAR(50),
-    id_dosen    INT UNSIGNED NOT NULL,
-    dibuat_pada DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_dosen) REFERENCES pengguna(id) ON DELETE CASCADE
+    dosen_id    INT UNSIGNED NOT NULL,
+    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (dosen_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
-CREATE TABLE pendaftaran (
-    id                  INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_mata_kuliah      INT UNSIGNED NOT NULL,
-    id_pengguna         INT UNSIGNED NOT NULL,
-    didaftarkan_pada    DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY uk_pendaftaran (id_mata_kuliah, id_pengguna),
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_pengguna)    REFERENCES pengguna(id)    ON DELETE CASCADE
+CREATE TABLE enrollments (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    course_id   INT UNSIGNED NOT NULL,
+    user_id     INT UNSIGNED NOT NULL,
+    enrolled_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_enrollment (course_id, user_id),
+    FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE
 );
 
-CREATE TABLE materi (
+CREATE TABLE materials (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    course_id   INT UNSIGNED NOT NULL,
+    title       VARCHAR(150) NOT NULL,
+    description TEXT,
+    type        ENUM('pdf','video','ppt','doc','zip','other') DEFAULT 'other',
+    filename    VARCHAR(255) NOT NULL,
+    file_size   VARCHAR(20),
+    order_num   SMALLINT     DEFAULT 0,
+    uploaded_by INT UNSIGNED NOT NULL,
+    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id)   REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (uploaded_by) REFERENCES users(id)
+);
+
+CREATE TABLE assignments (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    course_id   INT UNSIGNED NOT NULL,
+    title       VARCHAR(150) NOT NULL,
+    description TEXT,
+    deadline    DATETIME     NOT NULL,
+    max_score   SMALLINT     DEFAULT 100,
+    created_by  INT UNSIGNED NOT NULL,
+    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id)  REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id)
+);
+
+CREATE TABLE submissions (
+    id            INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    assignment_id INT UNSIGNED NOT NULL,
+    user_id       INT UNSIGNED NOT NULL,
+    filename      VARCHAR(255),
+    notes         TEXT,
+    score         SMALLINT,
+    feedback      TEXT,
+    submitted_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    graded_at     DATETIME,
+    UNIQUE KEY uk_submission (assignment_id, user_id),
+    FOREIGN KEY (assignment_id) REFERENCES assignments(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)       REFERENCES users(id)       ON DELETE CASCADE
+);
+
+CREATE TABLE quizzes (
+    id           INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    course_id    INT UNSIGNED NOT NULL,
+    title        VARCHAR(150) NOT NULL,
+    description  TEXT,
+    duration     SMALLINT     DEFAULT 30 COMMENT 'minutes',
+    deadline     DATETIME,
+    max_attempts TINYINT      DEFAULT 1,
+    pass_score   TINYINT      DEFAULT 60,
+    created_by   INT UNSIGNED NOT NULL,
+    created_at   DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id)  REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (created_by) REFERENCES users(id)
+);
+
+CREATE TABLE quiz_questions (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    quiz_id     INT UNSIGNED NOT NULL,
+    question    TEXT         NOT NULL,
+    opt_a       VARCHAR(500) NOT NULL,
+    opt_b       VARCHAR(500) NOT NULL,
+    opt_c       VARCHAR(500) NOT NULL,
+    opt_d       VARCHAR(500) NOT NULL,
+    correct_ans ENUM('a','b','c','d') NOT NULL,
+    order_num   SMALLINT     DEFAULT 0,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE
+);
+
+CREATE TABLE quiz_attempts (
     id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_mata_kuliah  INT UNSIGNED NOT NULL,
-    judul           VARCHAR(150) NOT NULL,
-    deskripsi       TEXT,
-    jenis_berkas    ENUM('pdf','video','ppt','doc','zip','lainnya') DEFAULT 'lainnya',
-    nama_berkas     VARCHAR(255) NOT NULL,
-    ukuran_berkas   VARCHAR(20),
-    urutan          SMALLINT     DEFAULT 0,
-    diunggah_oleh   INT UNSIGNED NOT NULL,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE CASCADE,
-    FOREIGN KEY (diunggah_oleh)  REFERENCES pengguna(id)
+    quiz_id         INT UNSIGNED NOT NULL,
+    user_id         INT UNSIGNED NOT NULL,
+    score           DECIMAL(5,2),
+    total_correct   TINYINT      DEFAULT 0,
+    total_questions TINYINT      DEFAULT 0,
+    time_taken      SMALLINT     COMMENT 'seconds',
+    started_at      DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    finished_at     DATETIME,
+    FOREIGN KEY (quiz_id) REFERENCES quizzes(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id)   ON DELETE CASCADE
 );
 
-CREATE TABLE tugas (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_mata_kuliah  INT UNSIGNED NOT NULL,
-    judul           VARCHAR(150) NOT NULL,
-    deskripsi       TEXT,
-    batas_waktu     DATETIME     NOT NULL,
-    nilai_maksimal  SMALLINT     DEFAULT 100,
-    dibuat_oleh     INT UNSIGNED NOT NULL,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE CASCADE,
-    FOREIGN KEY (dibuat_oleh)    REFERENCES pengguna(id)
+CREATE TABLE quiz_attempt_answers (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    attempt_id  INT UNSIGNED NOT NULL,
+    question_id INT UNSIGNED NOT NULL,
+    given_ans   ENUM('a','b','c','d'),
+    is_correct  TINYINT(1)   DEFAULT 0,
+    FOREIGN KEY (attempt_id)  REFERENCES quiz_attempts(id)  ON DELETE CASCADE,
+    FOREIGN KEY (question_id) REFERENCES quiz_questions(id) ON DELETE CASCADE
 );
 
-CREATE TABLE pengumpulan (
-    id                  INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_tugas            INT UNSIGNED NOT NULL,
-    id_pengguna         INT UNSIGNED NOT NULL,
-    nama_berkas         VARCHAR(255),
-    catatan             TEXT,
-    nilai               SMALLINT,
-    umpan_balik         TEXT,
-    dikumpulkan_pada    DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    dinilai_pada        DATETIME,
-    UNIQUE KEY uk_pengumpulan (id_tugas, id_pengguna),
-    FOREIGN KEY (id_tugas)    REFERENCES tugas(id)    ON DELETE CASCADE,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE
+CREATE TABLE forum_threads (
+    id         INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    course_id  INT UNSIGNED NOT NULL,
+    user_id    INT UNSIGNED NOT NULL,
+    title      VARCHAR(200) NOT NULL,
+    content    TEXT         NOT NULL,
+    is_pinned  TINYINT(1)   DEFAULT 0,
+    views      INT          DEFAULT 0,
+    created_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE
 );
 
-CREATE TABLE kuis (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_mata_kuliah  INT UNSIGNED NOT NULL,
-    judul           VARCHAR(150) NOT NULL,
-    deskripsi       TEXT,
-    durasi_menit    SMALLINT     DEFAULT 30,
-    batas_waktu     DATETIME,
-    maks_percobaan  TINYINT      DEFAULT 1,
-    nilai_kelulusan TINYINT      DEFAULT 60,
-    dibuat_oleh     INT UNSIGNED NOT NULL,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE CASCADE,
-    FOREIGN KEY (dibuat_oleh)    REFERENCES pengguna(id)
+CREATE TABLE forum_replies (
+    id             INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    thread_id      INT UNSIGNED NOT NULL,
+    user_id        INT UNSIGNED NOT NULL,
+    content        TEXT         NOT NULL,
+    is_best_answer TINYINT(1)   DEFAULT 0,
+    created_at     DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (thread_id) REFERENCES forum_threads(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id)   REFERENCES users(id)         ON DELETE CASCADE
 );
 
-CREATE TABLE soal_kuis (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_kuis         INT UNSIGNED NOT NULL,
-    pertanyaan      TEXT         NOT NULL,
-    pilihan_a       VARCHAR(500) NOT NULL,
-    pilihan_b       VARCHAR(500) NOT NULL,
-    pilihan_c       VARCHAR(500) NOT NULL,
-    pilihan_d       VARCHAR(500) NOT NULL,
-    kunci_jawaban   ENUM('a','b','c','d') NOT NULL,
-    urutan          SMALLINT     DEFAULT 0,
-    FOREIGN KEY (id_kuis) REFERENCES kuis(id) ON DELETE CASCADE
+CREATE TABLE announcements (
+    id         INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    title      VARCHAR(200) NOT NULL,
+    content    TEXT         NOT NULL,
+    course_id  INT UNSIGNED,
+    created_by INT UNSIGNED NOT NULL,
+    is_global  TINYINT(1)   DEFAULT 0,
+    created_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (course_id)  REFERENCES courses(id) ON DELETE SET NULL,
+    FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
-CREATE TABLE percobaan_kuis (
-    id                  INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_kuis             INT UNSIGNED NOT NULL,
-    id_pengguna         INT UNSIGNED NOT NULL,
-    nilai               DECIMAL(5,2),
-    jumlah_benar        TINYINT      DEFAULT 0,
-    total_soal          TINYINT      DEFAULT 0,
-    durasi_detik        SMALLINT,
-    dimulai_pada        DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    diselesaikan_pada   DATETIME,
-    FOREIGN KEY (id_kuis)     REFERENCES kuis(id)     ON DELETE CASCADE,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE
+CREATE TABLE calendar_events (
+    id          INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    title       VARCHAR(200) NOT NULL,
+    description TEXT,
+    event_type  ENUM('exam','holiday','event','other') DEFAULT 'event',
+    start_date  DATE         NOT NULL,
+    end_date    DATE,
+    color       VARCHAR(20)  DEFAULT '#4f8ef0',
+    created_by  INT UNSIGNED NOT NULL,
+    created_at  DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
-CREATE TABLE jawaban_percobaan (
-    id                  INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_percobaan        INT UNSIGNED NOT NULL,
-    id_soal             INT UNSIGNED NOT NULL,
-    jawaban_dipilih     ENUM('a','b','c','d'),
-    benar               TINYINT(1)   DEFAULT 0,
-    FOREIGN KEY (id_percobaan) REFERENCES percobaan_kuis(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_soal)      REFERENCES soal_kuis(id)      ON DELETE CASCADE
-);
-
-CREATE TABLE utas_forum (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_mata_kuliah  INT UNSIGNED NOT NULL,
-    id_pengguna     INT UNSIGNED NOT NULL,
-    judul           VARCHAR(200) NOT NULL,
-    isi             TEXT         NOT NULL,
-    disematkan      TINYINT(1)   DEFAULT 0,
-    jumlah_dilihat  INT          DEFAULT 0,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    diperbarui_pada DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_pengguna)    REFERENCES pengguna(id)    ON DELETE CASCADE
-);
-
-CREATE TABLE balasan_forum (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_utas         INT UNSIGNED NOT NULL,
-    id_pengguna     INT UNSIGNED NOT NULL,
-    isi             TEXT         NOT NULL,
-    jawaban_terbaik TINYINT(1)   DEFAULT 0,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_utas)     REFERENCES utas_forum(id) ON DELETE CASCADE,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id)   ON DELETE CASCADE
-);
-
-CREATE TABLE pengumuman (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    judul           VARCHAR(200) NOT NULL,
-    isi             TEXT         NOT NULL,
-    id_mata_kuliah  INT UNSIGNED,
-    dibuat_oleh     INT UNSIGNED NOT NULL,
-    global          TINYINT(1)   DEFAULT 0,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_mata_kuliah) REFERENCES mata_kuliah(id) ON DELETE SET NULL,
-    FOREIGN KEY (dibuat_oleh)    REFERENCES pengguna(id)
-);
-
-CREATE TABLE acara_kalender (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    judul           VARCHAR(200) NOT NULL,
-    deskripsi       TEXT,
-    jenis           ENUM('ujian','libur','acara','lainnya') DEFAULT 'acara',
-    tanggal_mulai   DATE         NOT NULL,
-    tanggal_selesai DATE,
-    warna           VARCHAR(20)  DEFAULT '#4f8ef0',
-    dibuat_oleh     INT UNSIGNED NOT NULL,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (dibuat_oleh) REFERENCES pengguna(id)
-);
-
-CREATE TABLE pemberitahuan (
-    id              INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
-    id_pengguna     INT UNSIGNED NOT NULL,
-    judul           VARCHAR(200) NOT NULL,
-    pesan           TEXT         NOT NULL,
-    jenis           ENUM('info','sukses','peringatan','bahaya') DEFAULT 'info',
-    tautan          VARCHAR(500),
-    sudah_dibaca    TINYINT(1)   DEFAULT 0,
-    dibuat_pada     DATETIME     DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (id_pengguna) REFERENCES pengguna(id) ON DELETE CASCADE
+CREATE TABLE notifications (
+    id         INT UNSIGNED PRIMARY KEY AUTO_INCREMENT,
+    user_id    INT UNSIGNED NOT NULL,
+    title      VARCHAR(200) NOT NULL,
+    message    TEXT         NOT NULL,
+    type       ENUM('info','success','warning','danger') DEFAULT 'info',
+    link       VARCHAR(500),
+    is_read    TINYINT(1)   DEFAULT 0,
+    created_at DATETIME     DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- ============================================================
--- DATA AWAL
--- Sandi sudah di-hash bcrypt — langsung bisa login tanpa setup.php
+-- SEED DATA
+-- Passwords already bcrypt-hashed — login works without setup.php
 -- admin123 | dosen123 | mhs123
 -- ============================================================
 
-INSERT INTO pengguna (nama, surel, sandi, peran, avatar, nomor_id, bio) VALUES
+INSERT INTO users (name, email, password, role, avatar, identifier, bio) VALUES
 ('Admin EduMandala', 'admin@edumandala.id', '$2y$12$cinY3aQ9rvCHJRIRde9gzuqbKECvWqLyKssTWGFBmH3DHX0/FU/om', 'admin', 'AE', 'ADM001', 'Administrator sistem EduMandala.'),
 ('Dr. Budi Santoso', 'budi@edumandala.id', '$2y$12$auFeoguf6U4NleAD6rM8bO2i6agTMMGY6ZdnsG8Zq71ix3C.IsWEi', 'dosen', 'BS', 'NIP001', 'Dosen Teknik Informatika.'),
 ('Dr. Siti Rahayu', 'siti@edumandala.id', '$2y$12$Hg9n3bxOuL6Qwilqq.C1P.kQxMgWqEa8gDtXCx1J3vLtm.vwbLQy2', 'dosen', 'SR', 'NIP002', 'Dosen Matematika.'),
 ('Andi Pratama', 'andi@edumandala.id', '$2y$12$sijYPL0PkmvQGmYWx8vLFeKNRqVudVnRnPEluQQtg0TrEEHoalDIW', 'mahasiswa', 'AP', '2021001', NULL),
 ('Dewi Lestari', 'dewi@edumandala.id', '$2y$12$BJIszsiFyAZ33igpeJ9ijOI.uUDxsmGEai6rI4crcHR1vmBUVKXtm', 'mahasiswa', 'DL', '2021002', NULL),
 ('Rizky Fadilah', 'rizky@edumandala.id', '$2y$12$2HrcspNaWMuK0s9GHs3Un.6K7hO7KjNXnx6yE.ZORrvrZZliMddC6', 'mahasiswa', 'RF', '2021003', NULL);
-

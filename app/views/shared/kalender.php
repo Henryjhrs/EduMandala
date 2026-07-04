@@ -3,8 +3,8 @@
 $judulHalaman = 'Kalender Akademik';
 $halamanAktif = 'kalender';
 require __DIR__ . '/layout.php';
-$warnaAcara = ['ujian'=>'#e63946','libur'=>'#0ea876','acara'=>'#2f6fe0','lainnya'=>'#8b95ad'];
-$labelAcara = ['ujian'=>'Ujian','libur'=>'Libur','acara'=>'Acara','lainnya'=>'Lainnya'];
+$warnaAcara = ['exam'=>'#e63946','holiday'=>'#0ea876','event'=>'#2f6fe0','other'=>'#8b95ad'];
+$labelAcara = ['exam'=>'Ujian','holiday'=>'Libur','event'=>'Acara','other'=>'Lainnya'];
 ?>
 <div class="kepala-halaman baris-antara">
   <div>
@@ -55,19 +55,19 @@ $labelAcara = ['ujian'=>'Ujian','libur'=>'Libur','acara'=>'Acara','lainnya'=>'La
         <div class="kosong" style="padding:20px"><div class="ikon-kosong"><i class="ri-inbox-line"></i></div><div class="teks-kosong">Belum ada acara</div></div>
       <?php else: ?>
         <?php foreach ($acara as $a):
-          $warna = $warnaAcara[$a['jenis']] ?? '#8b95ad';
+          $warna = $warnaAcara[$a['event_type']] ?? '#8b95ad';
         ?>
           <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--batas);align-items:flex-start">
             <div style="width:3px;min-height:42px;border-radius:2px;background:<?= $warna ?>;flex-shrink:0;margin-top:2px"></div>
             <div style="flex:1">
-              <div class="teks-sangat-tebal teks-kecil"><?= e($a['judul']) ?></div>
-              <?php if ($a['deskripsi']): ?><div class="teks-xs teks-redup"><?= e($a['deskripsi']) ?></div><?php endif; ?>
+              <div class="teks-sangat-tebal teks-kecil"><?= e($a['title']) ?></div>
+              <?php if ($a['description']): ?><div class="teks-xs teks-redup"><?= e($a['description']) ?></div><?php endif; ?>
               <div class="baris-flex" style="gap:8px;margin-top:4px">
-                <span class="teks-xs teks-samar"><i class="ri-calendar-2-line"></i> <?= formatTanggal($a['tanggal_mulai']) ?></span>
-                <?php if ($a['tanggal_selesai'] && $a['tanggal_selesai']!==$a['tanggal_mulai']): ?>
-                  <span class="teks-xs teks-samar">→ <?= formatTanggal($a['tanggal_selesai']) ?></span>
+                <span class="teks-xs teks-samar"><i class="ri-calendar-2-line"></i> <?= formatTanggal($a['start_date']) ?></span>
+                <?php if ($a['end_date'] && $a['end_date']!==$a['start_date']): ?>
+                  <span class="teks-xs teks-samar">→ <?= formatTanggal($a['end_date']) ?></span>
                 <?php endif; ?>
-                <span class="lencana" style="font-size:9px;background:<?= $warna ?>22;color:<?= $warna ?>"><?= $labelAcara[$a['jenis']]??'Lainnya' ?></span>
+                <span class="lencana" style="font-size:9px;background:<?= $warna ?>22;color:<?= $warna ?>"><?= $labelAcara[$a['event_type']]??'Lainnya' ?></span>
               </div>
             </div>
             <?php if ($peran === 'admin'): ?>
@@ -93,12 +93,12 @@ $labelAcara = ['ujian'=>'Ujian','libur'=>'Libur','acara'=>'Acara','lainnya'=>'La
       <?= inputCsrf() ?>
       <div class="grup-form">
         <label class="label-form">Judul Acara</label>
-        <input type="text" name="judul" class="masukan-form" required placeholder="UTS Semester Ganjil">
+        <input type="text" name="title" class="masukan-form" required placeholder="UTS Semester Ganjil">
       </div>
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Jenis Acara</label>
-          <select name="jenis" class="pilihan-form">
+          <select name="event_type" class="pilihan-form">
             <?php foreach ($labelAcara as $j=>$l): ?><option value="<?= $j ?>"><?= $l ?></option><?php endforeach; ?>
           </select>
         </div>
@@ -106,16 +106,16 @@ $labelAcara = ['ujian'=>'Ujian','libur'=>'Libur','acara'=>'Acara','lainnya'=>'La
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Tanggal Mulai</label>
-          <input type="date" name="tanggal_mulai" class="masukan-form" required>
+          <input type="date" name="start_date" class="masukan-form" required>
         </div>
         <div class="grup-form">
           <label class="label-form">Tanggal Selesai (opsional)</label>
-          <input type="date" name="tanggal_selesai" class="masukan-form">
+          <input type="date" name="end_date" class="masukan-form">
         </div>
       </div>
       <div class="grup-form">
         <label class="label-form">Deskripsi (opsional)</label>
-        <textarea name="deskripsi" class="area-form" rows="2"></textarea>
+        <textarea name="description" class="area-form" rows="2"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px">
         <button type="button" class="tombol tombol-sekunder" onclick="tutupModal('modal-acara')">Batal</button>

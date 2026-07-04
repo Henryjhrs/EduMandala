@@ -43,24 +43,24 @@ class ControllerMataKuliah
         $peran        = Autentikasi::peran();
 
         $mataKuliah = ModelMataKuliah::ambilBerdasarkanId($idMataKuliah);
-        if (!$mataKuliah) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=mata_kuliah'); }
+        if (!$mataKuliah) { pesanKilat('Mata kuliah tidak ditemukan.','bahaya'); alihkan('index.php?halaman=courses'); }
 
         if ($peran==='mahasiswa' && !ModelMataKuliah::sudahTerdaftar($idMataKuliah,$idPengguna)) {
             http_response_code(403);
-            die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><p>Anda tidak terdaftar di mata kuliah ini.</p><a href="index.php?halaman=mata_kuliah" style="color:#2f6fe0">← Kembali</a></div>');
+            die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><p>Anda tidak terdaftar di mata kuliah ini.</p><a href="index.php?halaman=courses" style="color:#2f6fe0">← Kembali</a></div>');
         }
-        if ($peran==='dosen' && (int)$mataKuliah['id_dosen']!==$idPengguna) {
+        if ($peran==='dosen' && (int)$mataKuliah['dosen_id']!==$idPengguna) {
             http_response_code(403);
-            die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><p>Anda bukan pengajar mata kuliah ini.</p><a href="index.php?halaman=mata_kuliah" style="color:#2f6fe0">← Kembali</a></div>');
+            die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><p>Anda bukan pengajar mata kuliah ini.</p><a href="index.php?halaman=courses" style="color:#2f6fe0">← Kembali</a></div>');
         }
 
-        $tabAktif   = $_GET['tab'] ?? 'materi';
-        $materi     = ModelMateri::ambilBerdasarkanMataKuliah($idMataKuliah);
-        $tugas      = ModelTugas::ambilBerdasarkanMataKuliah($idMataKuliah);
-        $kuis       = ModelKuis::ambilBerdasarkanMataKuliah($idMataKuliah);
+        $tabAktif   = $_GET['tab'] ?? 'materials';
+        $materials     = ModelMateri::ambilBerdasarkanMataKuliah($idMataKuliah);
+        $assignments      = ModelTugas::ambilBerdasarkanMataKuliah($idMataKuliah);
+        $quizzes       = ModelKuis::ambilBerdasarkanMataKuliah($idMataKuliah);
         $utasForum  = ModelForum::ambilUtasBerdasarkanMataKuliah($idMataKuliah);
         $mahasiswa  = ModelMataKuliah::ambilDaftarMahasiswa($idMataKuliah);
-        $pengumuman = ModelPengumuman::ambilBerdasarkanMataKuliah($idMataKuliah);
+        $announcements = ModelPengumuman::ambilBerdasarkanMataKuliah($idMataKuliah);
         $kilat      = ambilPesanKilat();
         require __DIR__ . '/../views/shared/detail_matkul.php';
     }
@@ -68,10 +68,10 @@ class ControllerMataKuliah
     public static function daftarkan(): void
     {
         Autentikasi::wajib('mahasiswa');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
-        $idMataKuliah = (int)($_POST['id_mata_kuliah'] ?? 0);
-        if (!$idMataKuliah) alihkan('index.php?halaman=mata_kuliah');
+        $idMataKuliah = (int)($_POST['course_id'] ?? 0);
+        if (!$idMataKuliah) alihkan('index.php?halaman=courses');
         ModelMataKuliah::daftarkan($idMataKuliah, Autentikasi::id());
         alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah);
     }
@@ -83,10 +83,10 @@ class ControllerMateri
     public static function unggah(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
-        $idMataKuliah = (int)($_POST['id_mata_kuliah'] ?? 0);
-        $judul        = trim($_POST['judul'] ?? '');
+        $idMataKuliah = (int)($_POST['course_id'] ?? 0);
+        $judul        = trim($_POST['title'] ?? '');
         $galat        = [];
 
         if (!$judul)                      $galat[] = 'Judul materi wajib diisi.';
@@ -111,10 +111,10 @@ class ControllerMateri
         move_uploaded_file($_FILES['berkas']['tmp_name'], __DIR__.'/../../public/uploads/'.$namaBerkas);
 
         ModelMateri::buat([
-            'id_mata_kuliah'=>$idMataKuliah,'judul'=>$judul,
-            'deskripsi'=>trim($_POST['deskripsi']??''),
-            'jenis_berkas'=>tebakJenisBerkas($namaBerkas),'nama_berkas'=>$namaBerkas,
-            'ukuran_berkas'=>formatUkuranBerkas($_FILES['berkas']['size']),'diunggah_oleh'=>Autentikasi::id(),
+            'course_id'=>$idMataKuliah,'title'=>$judul,
+            'description'=>trim($_POST['description']??''),
+            'type'=>tebakJenisBerkas($namaBerkas),'filename'=>$namaBerkas,
+            'file_size'=>formatUkuranBerkas($_FILES['berkas']['size']),'uploaded_by'=>Autentikasi::id(),
         ]);
         pesanKilat('Materi berhasil diunggah.');
         alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah.'&tab=materi');
@@ -123,16 +123,16 @@ class ControllerMateri
     public static function hapus(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
         $id = (int)($_POST['id'] ?? 0);
         $mat = ModelMateri::ambilBerdasarkanId($id);
         if ($mat) {
-            $jalur = __DIR__.'/../../public/uploads/'.$mat['nama_berkas'];
+            $jalur = __DIR__.'/../../public/uploads/'.$mat['filename'];
             if (file_exists($jalur)) @unlink($jalur);
             ModelMateri::hapus($id);
         }
-        alihkan('index.php?halaman=detail_matkul&id='.($mat['id_mata_kuliah']??0).'&tab=materi');
+        alihkan('index.php?halaman=detail_matkul&id='.($mat['course_id']??0).'&tab=materi');
     }
 }
 
@@ -142,18 +142,18 @@ class ControllerTugas
     public static function buat(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
-        $idMataKuliah = (int)($_POST['id_mata_kuliah'] ?? 0);
-        $judul        = trim($_POST['judul']       ?? '');
-        $deskripsi    = trim($_POST['deskripsi']   ?? '');
-        $batasWaktu   = trim($_POST['batas_waktu'] ?? '');
-        $nilaiMaks    = (int)($_POST['nilai_maksimal'] ?? 100);
+        $idMataKuliah = (int)($_POST['course_id'] ?? 0);
+        $judul        = trim($_POST['title']       ?? '');
+        $deskripsi    = trim($_POST['description']   ?? '');
+        $batasWaktu   = trim($_POST['deadline'] ?? '');
+        $nilaiMaks    = (int)($_POST['max_score'] ?? 100);
         $galat        = [];
 
-        if (!$judul)                        $galat[] = 'Judul tugas wajib diisi.';
-        elseif (mb_strlen($judul)<5)        $galat[] = 'Judul tugas minimal 5 karakter.';
-        if (!$deskripsi)                    $galat[] = 'Instruksi tugas wajib diisi.';
+        if (!$judul)                        $galat[] = 'Judul assignments wajib diisi.';
+        elseif (mb_strlen($judul)<5)        $galat[] = 'Judul assignments minimal 5 karakter.';
+        if (!$deskripsi)                    $galat[] = 'Instruksi assignments wajib diisi.';
         elseif (mb_strlen($deskripsi)<10)   $galat[] = 'Instruksi minimal 10 karakter.';
         if (!$batasWaktu)                   $galat[] = 'Batas waktu wajib diisi.';
         elseif (strtotime($batasWaktu)<time()) $galat[] = 'Batas waktu harus di masa mendatang.';
@@ -161,7 +161,7 @@ class ControllerTugas
 
         if (!empty($galat)) { pesanKilat(implode(' ',$galat),'bahaya'); alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah.'&tab=tugas'); }
 
-        ModelTugas::buat(['id_mata_kuliah'=>$idMataKuliah,'judul'=>$judul,'deskripsi'=>$deskripsi,'batas_waktu'=>$batasWaktu,'nilai_maksimal'=>$nilaiMaks,'dibuat_oleh'=>Autentikasi::id()]);
+        ModelTugas::buat(['course_id'=>$idMataKuliah,'title'=>$judul,'description'=>$deskripsi,'deadline'=>$batasWaktu,'max_score'=>$nilaiMaks,'created_by'=>Autentikasi::id()]);
         pesanKilat('Tugas berhasil dibuat.');
         alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah.'&tab=tugas');
     }
@@ -170,9 +170,9 @@ class ControllerTugas
     {
         Autentikasi::wajib();
         $id = (int)($_GET['id'] ?? 0);
-        $tugas = ModelTugas::ambilBerdasarkanId($id);
-        if (!$tugas) alihkan('index.php?halaman=mata_kuliah');
-        $mataKuliah       = ModelMataKuliah::ambilBerdasarkanId($tugas['id_mata_kuliah']);
+        $assignments = ModelTugas::ambilBerdasarkanId($id);
+        if (!$assignments) alihkan('index.php?halaman=courses');
+        $mataKuliah       = ModelMataKuliah::ambilBerdasarkanId($assignments['course_id']);
         $semuaPengumpulan = ModelTugas::ambilSemuaPengumpulan($id);
         $pengumpulanSaya  = ModelTugas::ambilPengumpulanPengguna($id, Autentikasi::id());
         $kilat            = ambilPesanKilat();
@@ -182,15 +182,15 @@ class ControllerTugas
     public static function kumpulkan(): void
     {
         Autentikasi::wajib('mahasiswa');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
-        $idTugas = (int)($_POST['id_tugas'] ?? 0);
-        $tugas   = ModelTugas::ambilBerdasarkanId($idTugas);
+        $idTugas = (int)($_POST['assignment_id'] ?? 0);
+        $assignments   = ModelTugas::ambilBerdasarkanId($idTugas);
         $galat   = [];
 
-        if (!$tugas) alihkan('index.php?halaman=mata_kuliah');
-        if (sudahLewat($tugas['batas_waktu'])) $galat[] = 'Batas waktu pengumpulan sudah berakhir.';
-        if (empty($_FILES['berkas'])||$_FILES['berkas']['error']!==UPLOAD_ERR_OK) $galat[] = 'Berkas tugas wajib diunggah.';
+        if (!$assignments) alihkan('index.php?halaman=courses');
+        if (sudahLewat($assignments['deadline'])) $galat[] = 'Batas waktu pengumpulan sudah berakhir.';
+        if (empty($_FILES['berkas'])||$_FILES['berkas']['error']!==UPLOAD_ERR_OK) $galat[] = 'Berkas assignments wajib diunggah.';
         elseif ($_FILES['berkas']['size']>20*1024*1024) $galat[] = 'Ukuran berkas maksimal 20 MB.';
 
         if (!empty($galat)) { pesanKilat(implode(' ',$galat),'bahaya'); alihkan('index.php?halaman=detail_tugas&id='.$idTugas); }
@@ -199,7 +199,7 @@ class ControllerTugas
         $namaBerkas = time().'_'.Autentikasi::id().'_'.bersihkanBerkas($namaAsli);
         move_uploaded_file($_FILES['berkas']['tmp_name'], __DIR__.'/../../public/uploads/'.$namaBerkas);
 
-        ModelTugas::simpanPengumpulan(['id_tugas'=>$idTugas,'id_pengguna'=>Autentikasi::id(),'nama_berkas'=>$namaBerkas,'catatan'=>trim($_POST['catatan']??'')]);
+        ModelTugas::simpanPengumpulan(['assignment_id'=>$idTugas,'user_id'=>Autentikasi::id(),'filename'=>$namaBerkas,'notes'=>trim($_POST['notes']??'')]);
         pesanKilat('Tugas berhasil dikumpulkan.');
         alihkan('index.php?halaman=detail_tugas&id='.$idTugas);
     }
@@ -207,16 +207,16 @@ class ControllerTugas
     public static function beriNilai(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
         $idPengumpulan = (int)($_POST['id_pengumpulan'] ?? 0);
-        $idTugas       = (int)($_POST['id_tugas']       ?? 0);
-        $nilai         = (int)($_POST['nilai']           ?? -1);
-        $umpanBalik    = trim($_POST['umpan_balik']      ?? '');
-        $tugas = ModelTugas::ambilBerdasarkanId($idTugas);
-        if (!$tugas) alihkan('index.php?halaman=mata_kuliah');
-        if ($nilai<0 || $nilai>(int)$tugas['nilai_maksimal']) {
-            pesanKilat("Nilai harus antara 0 sampai {$tugas['nilai_maksimal']}.","bahaya");
+        $idTugas       = (int)($_POST['assignment_id']       ?? 0);
+        $nilai         = (int)($_POST['score']           ?? -1);
+        $umpanBalik    = trim($_POST['feedback']      ?? '');
+        $assignments = ModelTugas::ambilBerdasarkanId($idTugas);
+        if (!$assignments) alihkan('index.php?halaman=courses');
+        if ($nilai<0 || $nilai>(int)$assignments['max_score']) {
+            pesanKilat("Nilai harus antara 0 sampai {$assignments['max_score']}.","bahaya");
             alihkan('index.php?halaman=detail_tugas&id='.$idTugas);
         }
         ModelTugas::beriNilai($idPengumpulan, $nilai, $umpanBalik);
@@ -227,12 +227,12 @@ class ControllerTugas
     public static function hapus(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
         $id    = (int)($_POST['id'] ?? 0);
-        $tugas = ModelTugas::ambilBerdasarkanId($id);
+        $assignments = ModelTugas::ambilBerdasarkanId($id);
         ModelTugas::hapus($id);
-        alihkan('index.php?halaman=detail_matkul&id='.($tugas['id_mata_kuliah']??0).'&tab=tugas');
+        alihkan('index.php?halaman=detail_matkul&id='.($assignments['course_id']??0).'&tab=tugas');
     }
 }
 
@@ -242,26 +242,26 @@ class ControllerKuis
     public static function halamanBuat(): void
     {
         Autentikasi::wajib('admin','dosen');
-        $idMataKuliah = (int)($_GET['id_mata_kuliah'] ?? 0);
+        $idMataKuliah = (int)($_GET['course_id'] ?? 0);
         $mataKuliah   = ModelMataKuliah::ambilBerdasarkanId($idMataKuliah);
-        if (!$mataKuliah) alihkan('index.php?halaman=mata_kuliah');
+        if (!$mataKuliah) alihkan('index.php?halaman=courses');
         require __DIR__ . '/../views/shared/buat_kuis.php';
     }
 
     public static function simpan(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
-        $idMataKuliah  = (int)($_POST['id_mata_kuliah'] ?? 0);
-        $judul         = trim($_POST['judul']           ?? '');
-        $durasiMenit   = (int)($_POST['durasi_menit']   ?? 30);
-        $maksProbaan   = (int)($_POST['maks_percobaan'] ?? 1);
-        $nilaiKelulusan = (int)($_POST['nilai_kelulusan'] ?? 60);
+        $idMataKuliah  = (int)($_POST['course_id'] ?? 0);
+        $judul         = trim($_POST['title']           ?? '');
+        $durasiMenit   = (int)($_POST['duration']   ?? 30);
+        $maksProbaan   = (int)($_POST['max_attempts'] ?? 1);
+        $nilaiKelulusan = (int)($_POST['pass_score'] ?? 60);
         $soal          = $_POST['soal']                  ?? [];
         $galat         = [];
 
-        if (!$judul)                              $galat[] = 'Judul kuis wajib diisi.';
+        if (!$judul)                              $galat[] = 'Judul quizzes wajib diisi.';
         if ($durasiMenit<5||$durasiMenit>180)     $galat[] = 'Durasi harus antara 5–180 menit.';
         if ($maksProbaan<1||$maksProbaan>10)      $galat[] = 'Maks percobaan harus antara 1–10.';
         if ($nilaiKelulusan<1||$nilaiKelulusan>100) $galat[] = 'Nilai kelulusan harus antara 1–100.';
@@ -269,17 +269,17 @@ class ControllerKuis
 
         foreach ($soal as $i => $s) {
             $no = $i+1;
-            if (empty(trim($s['pertanyaan']??''))) $galat[] = "Soal #{$no}: pertanyaan wajib diisi.";
+            if (empty(trim($s['question']??''))) $galat[] = "Soal #{$no}: pertanyaan wajib diisi.";
             foreach(['pilihan_a','pilihan_b','pilihan_c','pilihan_d'] as $p)
                 if (empty(trim($s[$p]??''))) $galat[] = "Soal #{$no}: semua pilihan wajib diisi.";
-            if (!in_array($s['kunci_jawaban']??'',['a','b','c','d'],true)) $galat[] = "Soal #{$no}: kunci jawaban wajib dipilih.";
+            if (!in_array($s['correct_ans']??'',['a','b','c','d'],true)) $galat[] = "Soal #{$no}: kunci jawaban wajib dipilih.";
         }
 
         if (!empty($galat)) { pesanKilat(implode('<br>',$galat),'bahaya'); alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah.'&tab=kuis'); }
 
-        $idKuis = ModelKuis::buat(['id_mata_kuliah'=>$idMataKuliah,'judul'=>$judul,'deskripsi'=>trim($_POST['deskripsi']??''),'durasi_menit'=>$durasiMenit,'batas_waktu'=>$_POST['batas_waktu']?:null,'maks_percobaan'=>$maksProbaan,'nilai_kelulusan'=>$nilaiKelulusan,'dibuat_oleh'=>Autentikasi::id()]);
+        $idKuis = ModelKuis::buat(['course_id'=>$idMataKuliah,'title'=>$judul,'description'=>trim($_POST['description']??''),'duration'=>$durasiMenit,'deadline'=>$_POST['deadline']?:null,'max_attempts'=>$maksProbaan,'pass_score'=>$nilaiKelulusan,'created_by'=>Autentikasi::id()]);
         foreach ($soal as $i => $s) {
-            ModelKuis::tambahSoal(['id_kuis'=>$idKuis,'pertanyaan'=>trim($s['pertanyaan']),'pilihan_a'=>trim($s['pilihan_a']),'pilihan_b'=>trim($s['pilihan_b']),'pilihan_c'=>trim($s['pilihan_c']),'pilihan_d'=>trim($s['pilihan_d']),'kunci_jawaban'=>$s['kunci_jawaban'],'urutan'=>$i+1]);
+            ModelKuis::tambahSoal(['quiz_id'=>$idKuis,'question'=>trim($s['question']),'opt_a'=>trim($s['opt_a']),'opt_b'=>trim($s['opt_b']),'opt_c'=>trim($s['opt_c']),'opt_d'=>trim($s['opt_d']),'correct_ans'=>$s['correct_ans'],'order_num'=>$i+1]);
         }
         pesanKilat('Kuis berhasil dibuat.');
         alihkan('index.php?halaman=detail_matkul&id='.$idMataKuliah.'&tab=kuis');
@@ -289,12 +289,12 @@ class ControllerKuis
     {
         Autentikasi::wajib();
         $id = (int)($_GET['id'] ?? 0);
-        $kuis = ModelKuis::ambilBerdasarkanId($id);
-        if (!$kuis) alihkan('index.php?halaman=mata_kuliah');
+        $quizzes = ModelKuis::ambilBerdasarkanId($id);
+        if (!$quizzes) alihkan('index.php?halaman=courses');
         $soal           = ModelKuis::ambilSoal($id);
         $percobaanSaya  = ModelKuis::ambilPercobaanPengguna($id, Autentikasi::id());
         $semuaPercobaan = Autentikasi::peran()!=='mahasiswa' ? ModelKuis::ambilSemuaPercobaan($id) : [];
-        $mataKuliah     = ModelMataKuliah::ambilBerdasarkanId($kuis['id_mata_kuliah']);
+        $mataKuliah     = ModelMataKuliah::ambilBerdasarkanId($quizzes['course_id']);
         $kilat          = ambilPesanKilat();
         require __DIR__ . '/../views/shared/detail_kuis.php';
     }
@@ -304,13 +304,13 @@ class ControllerKuis
         Autentikasi::wajib('mahasiswa');
         $id    = (int)($_GET['id'] ?? 0);
         $idPg  = Autentikasi::id();
-        $kuis  = ModelKuis::ambilBerdasarkanId($id);
-        if (!$kuis) alihkan('index.php?halaman=mata_kuliah');
+        $quizzes  = ModelKuis::ambilBerdasarkanId($id);
+        if (!$quizzes) alihkan('index.php?halaman=courses');
         $soal      = ModelKuis::ambilSoal($id);
         $percobaan = ModelKuis::ambilPercobaanPengguna($id, $idPg);
-        $selesai   = array_filter($percobaan, fn($p)=>$p['diselesaikan_pada']!==null);
-        if (count($selesai)>=(int)$kuis['maks_percobaan']) { pesanKilat('Jumlah percobaan sudah habis.','bahaya'); alihkan('index.php?halaman=detail_kuis&id='.$id); }
-        if ($kuis['batas_waktu'] && sudahLewat($kuis['batas_waktu'])) { pesanKilat('Batas waktu kuis sudah berakhir.','bahaya'); alihkan('index.php?halaman=detail_kuis&id='.$id); }
+        $selesai   = array_filter($percobaan, fn($p)=>$p['finished_at']!==null);
+        if (count($selesai)>=(int)$quizzes['max_attempts']) { pesanKilat('Jumlah percobaan sudah habis.','bahaya'); alihkan('index.php?halaman=detail_kuis&id='.$id); }
+        if ($quizzes['deadline'] && sudahLewat($quizzes['deadline'])) { pesanKilat('Batas waktu kuis sudah berakhir.','bahaya'); alihkan('index.php?halaman=detail_kuis&id='.$id); }
         if (empty($soal)) { pesanKilat('Kuis ini belum memiliki soal.','bahaya'); alihkan('index.php?halaman=detail_kuis&id='.$id); }
         $idPercobaan = ModelKuis::mulaiPercobaan($id, $idPg);
         require __DIR__ . '/../views/shared/kerjakan_kuis.php';
@@ -319,15 +319,15 @@ class ControllerKuis
     public static function kirimJawaban(): void
     {
         Autentikasi::wajib('mahasiswa');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
-        $idKuis      = (int)($_POST['id_kuis']      ?? 0);
-        $idPercobaan = (int)($_POST['id_percobaan'] ?? 0);
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
+        $idKuis      = (int)($_POST['quiz_id']      ?? 0);
+        $idPercobaan = (int)($_POST['attempt_id'] ?? 0);
         $waktuMulai  = (int)($_POST['waktu_mulai']  ?? time());
         $soal        = ModelKuis::ambilSoal($idKuis);
         $jmlBenar    = 0; $totalSoal = count($soal);
         foreach ($soal as $s) {
             $dipilih = $_POST['soal_'.$s['id']] ?? null;
-            $benar   = ($dipilih===$s['kunci_jawaban']);
+            $benar   = ($dipilih===$s['correct_ans']);
             if ($benar) $jmlBenar++;
             if ($dipilih) ModelKuis::simpanJawaban($idPercobaan, $s['id'], $dipilih, $benar);
         }
@@ -341,23 +341,23 @@ class ControllerKuis
         Autentikasi::wajib();
         $idKuis      = (int)($_GET['id']        ?? 0);
         $idPercobaan = (int)($_GET['percobaan'] ?? 0);
-        $kuis        = ModelKuis::ambilBerdasarkanId($idKuis);
+        $quizzes        = ModelKuis::ambilBerdasarkanId($idKuis);
         $soal        = ModelKuis::ambilSoal($idKuis);
         $percobaan   = ModelKuis::ambilPercobaanPengguna($idKuis, Autentikasi::id());
         $hasilIni    = current(array_filter($percobaan, fn($p)=>(int)$p['id']===$idPercobaan));
-        if (!$hasilIni) alihkan('index.php?halaman=mata_kuliah');
+        if (!$hasilIni) alihkan('index.php?halaman=courses');
         require __DIR__ . '/../views/shared/hasil_kuis.php';
     }
 
     public static function hapus(): void
     {
         Autentikasi::wajib('admin','dosen');
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=courses');
         cekCsrf();
         $id   = (int)($_POST['id'] ?? 0);
-        $kuis = ModelKuis::ambilBerdasarkanId($id);
+        $quizzes = ModelKuis::ambilBerdasarkanId($id);
         ModelKuis::hapus($id);
-        alihkan('index.php?halaman=detail_matkul&id='.($kuis['id_mata_kuliah']??0).'&tab=kuis');
+        alihkan('index.php?halaman=detail_matkul&id='.($quizzes['course_id']??0).'&tab=kuis');
     }
 }
 
@@ -373,17 +373,17 @@ class ControllerForum
         // BUG-FIX: thread tidak ditemukan → pesan jelas, kembali ke daftar matkul
         if (!$utas) {
             pesanKilat('Diskusi tidak ditemukan.', 'bahaya');
-            alihkan('index.php?halaman=mata_kuliah');
+            alihkan('index.php?halaman=courses');
         }
 
         ModelForum::tambahJumlahDilihat($id);
         $balasan    = ModelForum::ambilBalasan($id);
-        $mataKuliah = ModelMataKuliah::ambilBerdasarkanId($utas['id_mata_kuliah']);
+        $mataKuliah = ModelMataKuliah::ambilBerdasarkanId($utas['course_id']);
 
         // BUG-FIX: null-check mataKuliah agar view tidak crash
         if (!$mataKuliah) {
             pesanKilat('Mata kuliah tidak ditemukan.', 'bahaya');
-            alihkan('index.php?halaman=mata_kuliah');
+            alihkan('index.php?halaman=courses');
         }
 
         $kilat = ambilPesanKilat();
@@ -393,12 +393,12 @@ class ControllerForum
     public static function buatUtas(): void
     {
         Autentikasi::wajib();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=courses');
         cekCsrf();
 
-        $idMataKuliah = (int)($_POST['id_mata_kuliah'] ?? 0);
-        $judul        = trim($_POST['judul'] ?? '');
-        $isi          = trim($_POST['isi']   ?? '');
+        $idMataKuliah = (int)($_POST['course_id'] ?? 0);
+        $judul        = trim($_POST['title'] ?? '');
+        $isi          = trim($_POST['content']   ?? '');
 
         $galat = [];
         if (!$idMataKuliah)             $galat[] = 'ID mata kuliah tidak valid.';
@@ -411,10 +411,10 @@ class ControllerForum
         }
 
         ModelForum::buatUtas([
-            'id_mata_kuliah' => $idMataKuliah,
-            'id_pengguna'    => Autentikasi::id(),
-            'judul'          => $judul,
-            'isi'            => $isi,
+            'course_id' => $idMataKuliah,
+            'user_id'   => Autentikasi::id(),
+            'title'     => $judul,
+            'content'   => $isi,
         ]);
 
         // BUG-FIX: redirect ke daftar forum (bukan halaman utas) + pesan sukses
@@ -426,49 +426,49 @@ class ControllerForum
     public static function tambahBalasan(): void
     {
         Autentikasi::wajib();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=courses');
         cekCsrf();
 
-        $idUtas = (int)($_POST['id_utas'] ?? 0);
-        $isi    = trim($_POST['isi'] ?? '');
+        $idUtas = (int)($_POST['thread_id'] ?? 0);
+        $isi    = trim($_POST['content'] ?? '');
 
         if (!$isi || mb_strlen($isi) < 3) {
             pesanKilat('Balasan minimal 3 karakter.', 'bahaya');
-            alihkan('index.php?halaman=utas_forum&id=' . $idUtas);
+            alihkan('index.php?halaman=forum_threads&id=' . $idUtas);
         }
 
-        ModelForum::tambahBalasan(['id_utas' => $idUtas, 'id_pengguna' => Autentikasi::id(), 'isi' => $isi]);
+        ModelForum::tambahBalasan(['thread_id' => $idUtas, 'user_id' => Autentikasi::id(), 'content' => $isi]);
 
         // BUG-FIX: tambah pesan sukses
         pesanKilat('Balasan berhasil ditambahkan.', 'sukses');
-        alihkan('index.php?halaman=utas_forum&id=' . $idUtas);
+        alihkan('index.php?halaman=forum_threads&id=' . $idUtas);
     }
 
     public static function tandaiTerbaik(): void
     {
         Autentikasi::wajib('admin', 'dosen');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=courses');
         cekCsrf();
 
-        $idUtas    = (int)($_POST['id_utas']    ?? 0);
-        $idBalasan = (int)($_POST['id_balasan'] ?? 0);
+        $idUtas    = (int)($_POST['thread_id']    ?? 0);
+        $idBalasan = (int)($_POST['reply_id'] ?? 0);
 
         ModelForum::tandaiTerbaik($idBalasan, $idUtas);
 
         // BUG-FIX: tambah pesan sukses
         pesanKilat('Jawaban terbaik berhasil ditandai.', 'sukses');
-        alihkan('index.php?halaman=utas_forum&id=' . $idUtas);
+        alihkan('index.php?halaman=forum_threads&id=' . $idUtas);
     }
 
     public static function hapusUtas(): void
     {
         Autentikasi::wajib('admin', 'dosen');
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=mata_kuliah');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') alihkan('index.php?halaman=courses');
         cekCsrf();
 
         $id   = (int)($_POST['id'] ?? 0);
         $utas = ModelForum::ambilUtasBerdasarkanId($id);
-        $idMataKuliah = $utas['id_mata_kuliah'] ?? 0;
+        $idMataKuliah = $utas['course_id'] ?? 0;
 
         ModelForum::hapusUtas($id);
 
@@ -494,10 +494,10 @@ class ControllerKalender
         Autentikasi::wajib('admin');
         if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=kalender');
         cekCsrf();
-        $judul        = trim($_POST['judul']          ?? '');
-        $tanggalMulai = trim($_POST['tanggal_mulai']  ?? '');
-        $tanggalAkhir = trim($_POST['tanggal_selesai'] ?? '');
-        $jenis        = $_POST['jenis']               ?? 'acara';
+        $judul        = trim($_POST['title']          ?? '');
+        $tanggalMulai = trim($_POST['start_date']  ?? '');
+        $tanggalAkhir = trim($_POST['end_date'] ?? '');
+        $jenis        = $_POST['event_type']         ?? 'event';
         $galat        = [];
 
         if (!$judul)         $galat[] = 'Judul acara wajib diisi.';
@@ -505,11 +505,11 @@ class ControllerKalender
         elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/',$tanggalMulai)) $galat[] = 'Format tanggal tidak valid.';
         if ($tanggalAkhir && strtotime($tanggalAkhir)<strtotime($tanggalMulai))
             $galat[] = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
-        if (!in_array($jenis,['ujian','libur','acara','lainnya'],true)) $galat[] = 'Jenis acara tidak valid.';
+        if (!in_array($jenis,['exam','holiday','event','other'],true)) $galat[] = 'Jenis acara tidak valid.';
 
         if (!empty($galat)) { pesanKilat(implode(' ',$galat),'bahaya'); alihkan('index.php?halaman=kalender'); }
 
-        ModelKalender::buat(['judul'=>$judul,'deskripsi'=>trim($_POST['deskripsi']??''),'jenis'=>$jenis,'tanggal_mulai'=>$tanggalMulai,'tanggal_selesai'=>$tanggalAkhir?:null,'warna'=>$_POST['warna']??'#4f8ef0','dibuat_oleh'=>Autentikasi::id()]);
+        ModelKalender::buat(['title'=>$judul,'description'=>trim($_POST['description']??''),'event_type'=>$jenis,'start_date'=>$tanggalMulai,'end_date'=>$tanggalAkhir?:null,'color'=>$_POST['color']??'#4f8ef0','created_by'=>Autentikasi::id()]);
         pesanKilat('Acara berhasil ditambahkan.');
         alihkan('index.php?halaman=kalender');
     }
@@ -527,24 +527,24 @@ class ControllerKalender
 // ════════════════════════════════════════════════════════════
 class ControllerUnduh
 {
-    public static function materi(): void
+    public static function materials(): void
     {
         Autentikasi::wajib();
         $id  = (int)($_GET['id'] ?? 0);
         $mat = ModelMateri::ambilBerdasarkanId($id);
         if (!$mat) { http_response_code(404); die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2>📄 Berkas Tidak Ditemukan</h2><a href="javascript:history.back()" style="color:#2f6fe0">← Kembali</a></div>'); }
-        if (Autentikasi::adalah('mahasiswa') && !ModelMataKuliah::sudahTerdaftar($mat['id_mata_kuliah'],Autentikasi::id()))
-            { http_response_code(403); die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><a href="index.php?halaman=mata_kuliah" style="color:#2f6fe0">← Kembali</a></div>'); }
-        self::kirimBerkas(__DIR__.'/../../public/uploads/'.$mat['nama_berkas'], $mat['nama_berkas']);
+        if (Autentikasi::adalah('mahasiswa') && !ModelMataKuliah::sudahTerdaftar($mat['course_id'],Autentikasi::id()))
+            { http_response_code(403); die('<div style="font-family:sans-serif;padding:40px;text-align:center;background:#f4f6fb;color:#1a2236"><h2 style="color:#e63946">⛔ Akses Ditolak</h2><a href="index.php?halaman=courses" style="color:#2f6fe0">← Kembali</a></div>'); }
+        self::kirimBerkas(__DIR__.'/../../public/uploads/'.$mat['filename'], $mat['filename']);
     }
 
-    public static function pengumpulan(): void
+    public static function submissions(): void
     {
         Autentikasi::wajib('admin','dosen');
         $id  = (int)($_GET['id'] ?? 0);
         $pg  = ModelTugas::ambilPengumpulanBerdasarkanId($id);
         if (!$pg) { http_response_code(404); die('Berkas tidak ditemukan.'); }
-        self::kirimBerkas(__DIR__.'/../../public/uploads/'.$pg['nama_berkas'], $pg['nama_berkas']);
+        self::kirimBerkas(__DIR__.'/../../public/uploads/'.$pg['filename'], $pg['filename']);
     }
 
     private static function kirimBerkas(string $jalur, string $nama): void
@@ -570,16 +570,16 @@ class ControllerPemberitahuan
         Autentikasi::wajib();
         $idPengguna    = Autentikasi::id();
         ModelPemberitahuan::tandaiSudahDibaca($idPengguna);
-        $pemberitahuan = ModelPemberitahuan::ambilBerdasarkanPengguna($idPengguna);
+        $notifications = ModelPemberitahuan::ambilBerdasarkanPengguna($idPengguna);
         require __DIR__ . '/../views/shared/pemberitahuan.php';
     }
 
     public static function hapus(): void
     {
         Autentikasi::wajib();
-        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=pemberitahuan');
+        if ($_SERVER['REQUEST_METHOD']!=='POST') alihkan('index.php?halaman=notifications');
         cekCsrf();
         ModelPemberitahuan::hapus((int)($_POST['id']??0));
-        alihkan('index.php?halaman=pemberitahuan');
+        alihkan('index.php?halaman=notifications');
     }
 }

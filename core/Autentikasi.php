@@ -3,13 +3,13 @@
 
 class Autentikasi
 {
-    public static function masuk(array $pengguna): void
+    public static function masuk(array $users): void
     {
         session_regenerate_id(true);
-        $_SESSION['id']    = $pengguna['id'];
-        $_SESSION['nama']  = $pengguna['nama'];
-        $_SESSION['peran'] = $pengguna['peran'];
-        $_SESSION['avatar']= $pengguna['avatar'] ?? '??';
+        $_SESSION['id']    = $users['id'];
+        $_SESSION['nama']  = $users['name'];
+        $_SESSION['peran'] = $users['role'];
+        $_SESSION['avatar']= $users['avatar'] ?? '??';
     }
 
     public static function keluar(): void

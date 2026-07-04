@@ -3,7 +3,7 @@
 // $judulHalaman dan $halamanAktif sudah diset di index.php
 require __DIR__ . '/../shared/layout.php';
 $semuaNilai = [];
-foreach ($dataNilai as $dn) foreach ($dn['daftar'] as $d) $semuaNilai[] = $d['nilai'];
+foreach ($dataNilai as $dn) foreach ($dn['daftar'] as $d) $semuaNilai[] = $d['score'];
 $rataRataTotal = !empty($semuaNilai) ? round(array_sum($semuaNilai)/count($semuaNilai),1) : null;
 ?>
 <div class="kepala-halaman">
@@ -35,8 +35,8 @@ $rataRataTotal = !empty($semuaNilai) ? round(array_sum($semuaNilai)/count($semua
     <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
       <div>
         <div class="baris-flex" style="gap:8px;margin-bottom:4px">
-          <span class="kode-matkul"><?= e($dn['mata_kuliah']['kode']) ?></span>
-          <span class="teks-sangat-tebal"><?= e($dn['mata_kuliah']['judul']) ?></span>
+          <span class="kode-matkul"><?= e($dn['mata_kuliah']['code']) ?></span>
+          <span class="teks-sangat-tebal"><?= e($dn['mata_kuliah']['title']) ?></span>
         </div>
         <div class="teks-samar teks-xs"><i class="ri-user-star-line"></i> <?= e($dn['mata_kuliah']['nama_dosen']??'') ?></div>
       </div>
@@ -58,7 +58,7 @@ $rataRataTotal = !empty($semuaNilai) ? round(array_sum($semuaNilai)/count($semua
       <?php endif; ?>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px">
         <?php foreach ($dn['daftar'] as $d):
-          $persen = ($d['maks']>0 ? round($d['nilai']/$d['maks']*100) : 0);
+          $persen = ($d['maks']>0 ? round($d['score']/$d['maks']*100) : 0);
         ?>
           <div style="background:var(--permukaan2);border:1.5px solid var(--batas);border-radius:8px;padding:10px 12px">
             <div class="teks-samar teks-xs" style="margin-bottom:2px">
@@ -66,7 +66,7 @@ $rataRataTotal = !empty($semuaNilai) ? round(array_sum($semuaNilai)/count($semua
             </div>
             <div class="teks-sangat-tebal teks-kecil truncate" style="margin-bottom:4px"><?= e($d['label']) ?></div>
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="mono teks-kecil teks-aksen"><?= $d['nilai'] ?><span class="teks-samar">/<?= $d['maks'] ?></span></span>
+              <span class="mono teks-kecil teks-aksen"><?= $d['score'] ?><span class="teks-samar">/<?= $d['maks'] ?></span></span>
               <span class="lencana lencana-<?= $persen>=75?'hijau':($persen>=55?'kuning':'merah') ?>"><?= $persen ?>%</span>
             </div>
           </div>

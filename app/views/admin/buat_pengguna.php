@@ -21,28 +21,28 @@ require __DIR__ . '/../shared/layout.php';
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Nama Lengkap</label>
-          <input type="text" name="nama" class="masukan-form" required
-                 placeholder="Dr. Budi Santoso" value="<?= e($lama['nama'] ?? '') ?>">
+          <input type="text" name="name" class="masukan-form" required
+                 placeholder="Dr. Budi Santoso" value="<?= e($lama['name'] ?? '') ?>">
         </div>
         <div class="grup-form">
           <label class="label-form">Peran</label>
-          <select name="peran" class="pilihan-form" required>
+          <select name="role" class="pilihan-form" required>
             <option value="">— Pilih Peran —</option>
             <?php foreach (['admin'=>'⚙️ Administrator','dosen'=>'👨‍🏫 Dosen','mahasiswa'=>'🎓 Mahasiswa'] as $nilai=>$label): ?>
-              <option value="<?= $nilai ?>" <?= ($lama['peran']??'')===$nilai?'selected':'' ?>><?= $label ?></option>
+              <option value="<?= $nilai ?>" <?= ($lama['role']??'')===$nilai?'selected':'' ?>><?= $label ?></option>
             <?php endforeach; ?>
           </select>
         </div>
       </div>
       <div class="grup-form">
         <label class="label-form">Surel</label>
-        <input type="email" name="surel" class="masukan-form" required
-               placeholder="nama@edumandala.id" value="<?= e($lama['surel'] ?? '') ?>">
+        <input type="email" name="email" class="masukan-form" required
+               placeholder="nama@edumandala.id" value="<?= e($lama['email'] ?? '') ?>">
       </div>
       <div class="baris-form">
         <div class="grup-form">
           <label class="label-form">Kata Sandi</label>
-          <input type="password" name="sandi" class="masukan-form" required placeholder="Min. 6 karakter">
+          <input type="password" name="password" class="masukan-form" required placeholder="Min. 6 karakter">
           <div class="bantuan-form">Akan di-hash dengan bcrypt</div>
         </div>
         <div class="grup-form">
@@ -52,8 +52,8 @@ require __DIR__ . '/../shared/layout.php';
       </div>
       <div class="grup-form">
         <label class="label-form">NIM / NIP (opsional)</label>
-        <input type="text" name="nomor_id" class="masukan-form mono"
-               placeholder="2021001 / NIP001" value="<?= e($lama['nomor_id'] ?? '') ?>">
+        <input type="text" name="identifier" class="masukan-form mono"
+               placeholder="2021001 / NIP001" value="<?= e($lama['identifier'] ?? '') ?>">
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
         <a href="index.php?halaman=daftar_pengguna" class="tombol tombol-sekunder">Batal</a>

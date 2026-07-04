@@ -16,22 +16,22 @@ class ControllerAuth
     {
         if (Autentikasi::sudahMasuk()) alihkan('index.php?halaman=beranda');
         cekCsrf();
-        $surel = strtolower(trim($_POST['surel'] ?? ''));
-        $sandi = $_POST['sandi'] ?? '';
+        $email = strtolower(trim($_POST['email'] ?? ''));
+        $sandi = $_POST['password'] ?? '';
         $galat = '';
 
-        if (!$surel)
+        if (!$email)
             $galat = 'Surel wajib diisi.';
-        elseif (!filter_var($surel, FILTER_VALIDATE_EMAIL))
+        elseif (!filter_var($email, FILTER_VALIDATE_EMAIL))
             $galat = 'Format surel tidak valid.';
         elseif (!$sandi)
             $galat = 'Kata sandi wajib diisi.';
         else {
-            $pengguna = ModelPengguna::verifikasi($surel, $sandi);
-            if (!$pengguna)
+            $users = ModelPengguna::verifikasi($email, $sandi);
+            if (!$users)
                 $galat = 'Surel atau kata sandi salah.';
             else {
-                Autentikasi::masuk($pengguna);
+                Autentikasi::masuk($users);
                 alihkan('index.php?halaman=beranda');
             }
         }

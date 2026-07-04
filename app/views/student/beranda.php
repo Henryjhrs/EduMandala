@@ -20,12 +20,12 @@ require __DIR__ . '/../shared/layout.php';
     <div class="label-statistik">Total SKS</div>
   </div>
 </div>
-<?php if (!empty($pengumuman)): ?>
+<?php if (!empty($announcements)): ?>
 <div class="kartu" style="margin-bottom:20px">
   <div class="judul-bagian mb-14" style="margin-bottom:10px"><i class="ri-megaphone-line" style="color:var(--brand)"></i> Pengumuman</div>
-  <?php foreach (array_slice($pengumuman,0,2) as $pg): ?>
+  <?php foreach (array_slice($announcements,0,2) as $pg): ?>
     <div class="pesan pesan-info" style="margin-bottom:6px">
-      <div><strong><?= e($pg['judul']) ?></strong><div class="teks-xs" style="margin-top:2px"><?= e($pg['isi']) ?></div></div>
+      <div><strong><?= e($pg['title']) ?></strong><div class="teks-xs" style="margin-top:2px"><?= e($pg['content']) ?></div></div>
     </div>
   <?php endforeach; ?>
 </div>
@@ -35,11 +35,11 @@ require __DIR__ . '/../shared/layout.php';
   <?php foreach ($mataKuliah as $mk): ?>
     <a href="index.php?halaman=detail_matkul&id=<?= $mk['id'] ?>" class="kartu-matkul">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <span class="kode-matkul"><?= e($mk['kode']) ?></span>
-        <span class="lencana lencana-hijau"><?= $mk['sks'] ?> SKS</span>
+        <span class="kode-matkul"><?= e($mk['code']) ?></span>
+        <span class="lencana lencana-hijau"><?= $mk['credits'] ?> SKS</span>
       </div>
-      <div class="judul-matkul"><?= e($mk['judul']) ?></div>
-      <div class="desc-matkul"><?= e($mk['deskripsi']??'') ?></div>
+      <div class="judul-matkul"><?= e($mk['title']) ?></div>
+      <div class="desc-matkul"><?= e($mk['description']??'') ?></div>
       <hr>
       <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--teks3);font-weight:600">
         <span><i class=\"ri-user-star-line\"></i> <?= e($mk['nama_dosen']??'') ?></span>

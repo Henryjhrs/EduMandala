@@ -1,7 +1,7 @@
 <?php
 // app/tampilan/bersama/buat_kuis.php
 $judulHalaman = 'Buat Kuis';
-$halamanAktif = 'mata_kuliah';
+$halamanAktif = 'courses';
 require __DIR__ . '/layout.php';
 ?>
 <div class="remah-roti">
@@ -9,40 +9,40 @@ require __DIR__ . '/layout.php';
 </div>
 <div class="kepala-halaman">
   <div class="judul-halaman"> Buat Kuis Baru</div>
-  <div class="sub-halaman">Untuk: <?= e($mataKuliah['judul']) ?></div>
+  <div class="sub-halaman">Untuk: <?= e($mataKuliah['title']) ?></div>
 </div>
-<form method="POST" action="index.php?halaman=simpan_kuis" id="formulir-kuis">
+<form method="POST" action="index.php?halaman=simpan_kuis" id="formulir-quizzes">
   <?= inputCsrf() ?>
-  <input type="hidden" name="id_mata_kuliah" value="<?= $mataKuliah['id'] ?>">
+  <input type="hidden" name="course_id" value="<?= $mataKuliah['id'] ?>">
   <div class="kartu" style="margin-bottom:18px">
     <div class="judul-bagian mb-14"> Informasi Kuis</div>
     <div class="grup-form">
       <label class="label-form">Judul Kuis</label>
-      <input type="text" name="judul" class="masukan-form" required placeholder="Kuis HTML5 Dasar">
+      <input type="text" name="title" class="masukan-form" required placeholder="Kuis HTML5 Dasar">
     </div>
     <div class="grup-form">
       <label class="label-form">Deskripsi (opsional)</label>
-      <textarea name="deskripsi" class="area-form" rows="2" placeholder="Deskripsi singkat kuis..."></textarea>
+      <textarea name="description" class="area-form" rows="2" placeholder="Deskripsi singkat quizzes..."></textarea>
     </div>
     <div class="baris-form">
       <div class="grup-form">
         <label class="label-form">Durasi (menit)</label>
-        <input type="number" name="durasi_menit" class="masukan-form" value="30" min="5" max="180">
+        <input type="number" name="duration" class="masukan-form" value="30" min="5" max="180">
         <div class="bantuan-form">Antara 5–180 menit</div>
       </div>
       <div class="grup-form">
         <label class="label-form">Maks Percobaan</label>
-        <input type="number" name="maks_percobaan" class="masukan-form" value="1" min="1" max="10">
+        <input type="number" name="max_attempts" class="masukan-form" value="1" min="1" max="10">
       </div>
     </div>
     <div class="baris-form">
       <div class="grup-form">
         <label class="label-form">Nilai Lulus (%)</label>
-        <input type="number" name="nilai_kelulusan" class="masukan-form" value="60" min="1" max="100">
+        <input type="number" name="pass_score" class="masukan-form" value="60" min="1" max="100">
       </div>
       <div class="grup-form">
         <label class="label-form">Batas Waktu (opsional)</label>
-        <input type="datetime-local" name="batas_waktu" class="masukan-form">
+        <input type="datetime-local" name="deadline" class="masukan-form">
       </div>
     </div>
   </div>

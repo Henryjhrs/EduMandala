@@ -1,16 +1,16 @@
 <?php
-// app/tampilan/admin/pengguna.php
+// app/tampilan/admin/users.php
 $judulHalaman = 'Kelola Pengguna';
 $halamanAktif = 'pengguna_admin';
 require __DIR__ . '/../shared/layout.php';
 $hitungPeran = ['admin'=>0,'dosen'=>0,'mahasiswa'=>0];
-foreach ($pengguna as $pg) $hitungPeran[$pg['peran']]++;
+foreach ($users as $pg) $hitungPeran[$pg['role']]++;
 ?>
 
 <div class="kepala-halaman baris-antara">
   <div>
     <div class="judul-halaman"> Kelola Pengguna</div>
-    <div class="sub-halaman">Tambah, ubah, atau hapus pengguna sistem</div>
+    <div class="sub-halaman">Tambah, ubah, atau hapus users sistem</div>
   </div>
   <a href="index.php?halaman=buat_pengguna" class="tombol tombol-utama"><i class="ri-add-line"></i> Tambah Pengguna</a>
 </div>
@@ -48,22 +48,22 @@ foreach ($pengguna as $pg) $hitungPeran[$pg['peran']]++;
       </tr>
     </thead>
     <tbody>
-      <?php foreach ($pengguna as $pg): ?>
+      <?php foreach ($users as $pg): ?>
         <tr>
           <td>
             <div class="baris-flex">
               <div class="avatar"><?= e($pg['avatar']) ?></div>
-              <span class="teks-sangat-tebal teks-kecil"><?= e($pg['nama']) ?></span>
+              <span class="teks-sangat-tebal teks-kecil"><?= e($pg['name']) ?></span>
             </div>
           </td>
-          <td class="teks-redup teks-kecil"><?= e($pg['surel']) ?></td>
-          <td><span class="mono teks-xs"><?= e($pg['nomor_id'] ?? '—') ?></span></td>
+          <td class="teks-redup teks-kecil"><?= e($pg['email']) ?></td>
+          <td><span class="mono teks-xs"><?= e($pg['identifier'] ?? '—') ?></span></td>
           <td>
-            <span class="lencana lencana-<?= $pg['peran']==='admin'?'merah':($pg['peran']==='dosen'?'biru':'hijau') ?>">
-              <?= $pg['peran'] ?>
+            <span class="lencana lencana-<?= $pg['role']==='admin'?'merah':($pg['role']==='dosen'?'biru':'hijau') ?>">
+              <?= $pg['role'] ?>
             </span>
           </td>
-          <td class="teks-samar teks-xs"><?= formatTanggal($pg['dibuat_pada']) ?></td>
+          <td class="teks-samar teks-xs"><?= formatTanggal($pg['created_at']) ?></td>
           <td>
             <div style="display:flex;gap:6px">
               <a href="index.php?halaman=edit_pengguna&id=<?= $pg['id'] ?>"
@@ -73,7 +73,7 @@ foreach ($pengguna as $pg) $hitungPeran[$pg['peran']]++;
                   <?= inputCsrf() ?>
                   <input type="hidden" name="id" value="<?= $pg['id'] ?>">
                   <button type="submit" class="tombol tombol-bahaya tombol-kecil"
-                          data-konfirmasi="Hapus pengguna <?= e($pg['nama']) ?>? Data tidak bisa dikembalikan.">
+                          data-konfirmasi="Hapus users <?= e($pg['name']) ?>? Data tidak bisa dikembalikan.">
                     🗑 Hapus
                   </button>
                 </form>

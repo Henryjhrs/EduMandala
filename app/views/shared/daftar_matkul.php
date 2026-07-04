@@ -1,7 +1,7 @@
 <?php
 // app/views/shared/daftar_matkul.php
 $judulHalaman = 'Mata Kuliah';
-$halamanAktif = 'mata_kuliah';
+$halamanAktif = 'courses';
 require __DIR__ . '/layout.php';
 ?>
 <div class="kepala-halaman baris-antara">
@@ -55,11 +55,11 @@ require __DIR__ . '/layout.php';
         <?php foreach ($sudahDaftar as $mk): ?>
           <a href="index.php?halaman=detail_matkul&id=<?= $mk['id'] ?>" class="kartu-matkul">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="kode-matkul"><?= e($mk['kode']) ?></span>
-              <span class="lencana lencana-hijau"><?= $mk['sks'] ?> SKS</span>
+              <span class="kode-matkul"><?= e($mk['code']) ?></span>
+              <span class="lencana lencana-hijau"><?= $mk['credits'] ?> SKS</span>
             </div>
-            <div class="judul-matkul"><?= e($mk['judul']) ?></div>
-            <div class="desc-matkul"><?= e($mk['deskripsi']??'') ?></div>
+            <div class="judul-matkul"><?= e($mk['title']) ?></div>
+            <div class="desc-matkul"><?= e($mk['description']??'') ?></div>
             <hr>
             <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--teks3);font-weight:600">
               <span><i class="ri-user-star-line"></i> <?= e($mk['nama_dosen']??'') ?></span>
@@ -89,17 +89,17 @@ require __DIR__ . '/layout.php';
         <?php foreach ($belumDaftar as $mk): ?>
           <div class="kartu-matkul" style="opacity:.82;border-style:dashed">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="kode-matkul"><?= e($mk['kode']) ?></span>
-              <span class="lencana lencana-abu"><?= $mk['sks'] ?> SKS</span>
+              <span class="kode-matkul"><?= e($mk['code']) ?></span>
+              <span class="lencana lencana-abu"><?= $mk['credits'] ?> SKS</span>
             </div>
-            <div class="judul-matkul"><?= e($mk['judul']) ?></div>
-            <div class="desc-matkul"><?= e($mk['deskripsi']??'') ?></div>
+            <div class="judul-matkul"><?= e($mk['title']) ?></div>
+            <div class="desc-matkul"><?= e($mk['description']??'') ?></div>
             <hr>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--teks3)">
               <span><i class="ri-user-star-line"></i> <?= e($mk['nama_dosen']??'') ?></span>
               <form method="POST" action="index.php?halaman=daftarkan_matkul" style="margin:0">
                 <?= inputCsrf() ?>
-                <input type="hidden" name="id_mata_kuliah" value="<?= $mk['id'] ?>">
+                <input type="hidden" name="course_id" value="<?= $mk['id'] ?>">
                 <button type="submit" class="tombol tombol-utama tombol-kecil">
                   <i class="ri-add-circle-line"></i> Daftar
                 </button>
@@ -118,11 +118,11 @@ require __DIR__ . '/layout.php';
           <div class="kartu-matkul" style="display:flex;flex-direction:column">
             <a href="index.php?halaman=detail_matkul&id=<?= $mk['id'] ?>" style="text-decoration:none;color:inherit">
               <div style="display:flex;justify-content:space-between;align-items:center">
-                <span class="kode-matkul"><?= e($mk['kode']) ?></span>
-                <span class="lencana lencana-biru"><?= $mk['sks'] ?> SKS</span>
+                <span class="kode-matkul"><?= e($mk['code']) ?></span>
+                <span class="lencana lencana-biru"><?= $mk['credits'] ?> SKS</span>
               </div>
-              <div class="judul-matkul"><?= e($mk['judul']) ?></div>
-              <div class="desc-matkul"><?= e($mk['deskripsi']??'') ?></div>
+              <div class="judul-matkul"><?= e($mk['title']) ?></div>
+              <div class="desc-matkul"><?= e($mk['description']??'') ?></div>
             </a>
             <hr>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--teks3);font-weight:600;margin-bottom:10px">
@@ -136,7 +136,7 @@ require __DIR__ . '/layout.php';
                 <?= inputCsrf() ?>
                 <input type="hidden" name="id" value="<?= $mk['id'] ?>">
                 <button type="submit" class="tombol tombol-bahaya tombol-kecil" style="width:100%"
-                        data-konfirmasi="Hapus mata kuliah <?= e($mk['judul']) ?>? Semua materi, tugas, kuis, forum, dan pendaftaran mahasiswa di dalamnya akan ikut terhapus dan tidak bisa dikembalikan.">
+                        data-konfirmasi="Hapus mata kuliah <?= e($mk['title']) ?>? Semua materials, assignments, quizzes, forum, dan enrollments mahasiswa di dalamnya akan ikut terhapus dan tidak bisa dikembalikan.">
                   🗑 Hapus
                 </button>
               </form>
@@ -145,11 +145,11 @@ require __DIR__ . '/layout.php';
         <?php else: ?>
           <a href="index.php?halaman=detail_matkul&id=<?= $mk['id'] ?>" class="kartu-matkul">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <span class="kode-matkul"><?= e($mk['kode']) ?></span>
-              <span class="lencana lencana-biru"><?= $mk['sks'] ?> SKS</span>
+              <span class="kode-matkul"><?= e($mk['code']) ?></span>
+              <span class="lencana lencana-biru"><?= $mk['credits'] ?> SKS</span>
             </div>
-            <div class="judul-matkul"><?= e($mk['judul']) ?></div>
-            <div class="desc-matkul"><?= e($mk['deskripsi']??'') ?></div>
+            <div class="judul-matkul"><?= e($mk['title']) ?></div>
+            <div class="desc-matkul"><?= e($mk['description']??'') ?></div>
             <hr>
             <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--teks3);font-weight:600">
               <span><i class="ri-user-star-line"></i> <?= e($mk['nama_dosen']??'') ?></span>

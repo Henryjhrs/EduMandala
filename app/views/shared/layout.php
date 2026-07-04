@@ -1,5 +1,5 @@
 <?php
-// Identitas pengguna diambil langsung dari sesi agar selalu konsisten
+// Identitas users diambil langsung dari sesi agar selalu konsisten
 // di setiap halaman, tidak bergantung pada variabel yang (mungkin lupa)
 // di-set oleh masing-masing controller.
 $peran          = Autentikasi::peran();
@@ -36,25 +36,25 @@ $jmlBelumDibaca = Autentikasi::sudahMasuk() ? ModelPemberitahuan::hitungBelumDib
       $menu = [
         ['pem'=>'Menu Utama'],
         ['ikon'=>'<i class="ri-home-5-line"></i>',  'label'=>'Beranda',      'hal'=>'beranda'],
-        ['ikon'=>'<i class="ri-book-open-line"></i>','label'=>'Mata Kuliah',  'hal'=>'mata_kuliah'],
+        ['ikon'=>'<i class="ri-book-open-line"></i>','label'=>'Mata Kuliah',  'hal'=>'courses'],
         ['ikon'=>'<i class="ri-calendar-event-line"></i>','label'=>'Kalender','hal'=>'kalender'],
       ];
       if($peran==='admin'){
         $menu[]=['pem'=>'Manajemen'];
         $menu[]=['ikon'=>'<i class="ri-group-line"></i>',      'label'=>'Kelola Pengguna','hal'=>'daftar_pengguna'];
-        $menu[]=['ikon'=>'<i class="ri-megaphone-line"></i>',  'label'=>'Pengumuman',     'hal'=>'pengumuman'];
+        $menu[]=['ikon'=>'<i class="ri-megaphone-line"></i>',  'label'=>'Pengumuman',     'hal'=>'announcements'];
         $menu[]=['ikon'=>'<i class="ri-add-circle-line"></i>', 'label'=>'Tambah Kelas',   'hal'=>'buat_matkul'];
       }
       if($peran==='dosen'){
         $menu[]=['pem'=>'Pengajaran'];
-        $menu[]=['ikon'=>'<i class="ri-megaphone-line"></i>','label'=>'Pengumuman','hal'=>'pengumuman'];
+        $menu[]=['ikon'=>'<i class="ri-megaphone-line"></i>','label'=>'Pengumuman','hal'=>'announcements'];
       }
       if($peran==='mahasiswa'){
         $menu[]=['pem'=>'Akademik'];
         $menu[]=['ikon'=>'<i class="ri-award-line"></i>','label'=>'Nilai Saya','hal'=>'nilai_saya'];
       }
       $menu[]=['pem'=>'Lainnya'];
-      $menu[]=['ikon'=>'<i class="ri-notification-3-line"></i>','label'=>'Pemberitahuan','hal'=>'pemberitahuan','lencana'=>$jmlBelumDibaca??0];
+      $menu[]=['ikon'=>'<i class="ri-notification-3-line"></i>','label'=>'Pemberitahuan','hal'=>'notifications','lencana'=>$jmlBelumDibaca??0];
       foreach($menu as $item):
         if(isset($item['pem'])): ?>
           <div class="bag-nav"><div class="label-bag"><?= e($item['pem']) ?></div></div>
@@ -77,7 +77,7 @@ $jmlBelumDibaca = Autentikasi::sudahMasuk() ? ModelPemberitahuan::hitungBelumDib
           <input type="hidden" name="halaman" value="cari">
           <input type="text" name="q" placeholder="Cari..." class="masukan-form" style="width:180px;padding:7px 12px;font-size:13px;height:36px" value="<?= isset($_GET['q'])?e($_GET['q']):'' ?>">
         </form>
-        <a href="index.php?halaman=pemberitahuan" class="bungkus-lonceng" style="text-decoration:none">
+        <a href="index.php?halaman=notifications" class="bungkus-lonceng" style="text-decoration:none">
           <div class="tombol tombol-hantu tombol-ikon"><i class="ri-notification-3-line" style="font-size:17px"></i></div>
           <?php if(!empty($jmlBelumDibaca)): ?><span class="lencana-lonceng"><?= $jmlBelumDibaca ?></span><?php endif; ?>
         </a>

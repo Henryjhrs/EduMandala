@@ -11,7 +11,7 @@ class ControllerBeranda
         Autentikasi::wajib();
         $peran      = Autentikasi::peran();
         $idPengguna = Autentikasi::id();
-        $pengumuman = ModelPengumuman::ambilGlobal();
+        $announcements = ModelPengumuman::ambilGlobal();
 
         if ($peran === 'admin') {
             $statistik = [
